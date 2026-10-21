@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - Filtering (FILTER-1): `TableViewConfig::filter` = `RowFilter { quick, columns }` with `ColumnFilter::{Contains, OneOf, Range, Empty, Custom}` and the `CellUi::matches` hook; `TableView::row_counts()`.
 - Saved view state (VIEW-12): column order, resized widths and hidden columns in `TableViewConfig` (serde, missing fields default); `TableEvent::ConfigChanged` when the view changed it.
 - Rows by uid (VIEW-13): `TableEvent::{RowClicked, RowDoubleClicked, SortChanged}`, `TableView::{active_row, selected_rows, visible_rows, visible_columns, select_row, clear_selection, scroll_to_row}`.
+- Hidden columns UI (VIEW-14): "Hide" in the column header menu and a "Columns" checkbox list in the tool-column header menu to show them again; both emit `TableEvent::ConfigChanged`.
 
 ### Changed
 
@@ -18,4 +19,6 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- DND-1: dropping a column header moves the column instead of swapping it with the target.
+- DND-3: a selected cell follows its column when columns are moved.
 - DND-5: user column order is saved in `TableViewConfig`.
