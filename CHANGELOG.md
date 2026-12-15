@@ -14,7 +14,7 @@ All notable changes to this project are documented here. The format follows
 - Rows by uid (VIEW-13): `TableEvent::{RowClicked, RowDoubleClicked, SortChanged}`, `TableView::{active_row, selected_rows, visible_rows, visible_columns, select_row, clear_selection, scroll_to_row}`.
 - EDIT-13: `Date`, `Time` and `DateTime` cells. `FormattedCellUi` takes `CellFormats` (format strings per kind, optional relative days such as "3 d ago" or "in 2 d") and shows and edits with them; the text editor parses the format, ISO 8601 and relative words, and an invalid text is outlined and doesn't change the value. `show_value_with` / `edit_value_with` for custom `CellUi`s.
 - Dates and date-times sort by their point in time, also mixed in one column, and filter with `ColumnFilter::Range`.
-- Dependency on `chrono`.
+- Dependency on `jiff` (local "today" and date formats), without its default features.
 - Hidden columns UI (VIEW-14): "Hide" in the column header menu and a "Columns" checkbox list in the tool-column header menu to show them again; both emit `TableEvent::ConfigChanged`.
 - `TableViewOptions::header_types` (default true) hides the type line under column names; `CellFormats::list_separator` shows `StrList` cells on one line.
 - `demos/simple` shows sorting, a quick filter box, a status filter, a date column, an "N of M rows" line, a row details side panel and saves `TableViewConfig` with eframe persistence.
@@ -25,6 +25,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Breaking:** date cells use rvariant's jiff types instead of chrono; `CellFormats::today` is a `jiff::civil::Date` (EDIT-13).
+- Date cells reject years beyond ±9999 and read `:60` seconds as `:59` (EDIT-13).
+- The date editor also reads ISO 8601 date-times without seconds or offset, `+0100` offsets and negative `%s` (EDIT-13).
 - Dependency: `si_dynamic`'s git source now points at `github.com/romixlab/napier` (the repo was renamed 2 Nov 2026); same tag `v0.3.0`, same commit.
 - On rvariant 0.5 (si_dynamic 0.3 units). No code changes were needed. The built-in enum editor lists `Variant::Enum` variants, which a value loaded from JSON only has after `Variant::restore(ty)` (rvariant 0.4: enum values store only the selection), so restore values before they reach a `VariantTable`.
 - **Breaking:** the core contract is new (DESIGN-8): `TableBackend`/`TableFrontend` and the flag system are replaced by `tabular_core::TableModel` (egui-free) and `CellUi` with the row builder, a `TableCommand` queue, `TableViewOptions`/`TableViewOutput`/`TableEvent`; `VariantBackend` is `VariantTable`, the derive macro generates `<Row>Table`. Apps on 0.2 port to these types; the renames below are breaking too.
@@ -34,6 +37,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `%Z` in a parsed date-time reads a numeric offset instead of ignoring it; `%:::z` shows offset minutes (EDIT-13).
+- A date format that can't apply, such as `%^b`, shows the value's own text instead of panicking (EDIT-13).
+- Date-times within one second sort by their fraction (EDIT-13).
 - Ctrl+C (and Cmd+C on macOS) copies the selection in a real window: egui delivers the shortcut as `Event::Copy`, not as a key press, and the view only listened for the key (SEL-5).
 - The header stays on top: a row scrolled part way up is cut at the header's edge instead of drawing over it and taking its clicks (VIEW-18).
 - Builds for wasm (`wasm32-unknown-unknown`): `rfd` is a native-only dependency; the tool column's Export CSV and the importer's Open button are left out on wasm, which has no blocking file dialog (EXPORT-4).

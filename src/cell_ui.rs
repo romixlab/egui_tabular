@@ -1,11 +1,16 @@
 //! The egui side of a table: how cells are shown and edited.
 
 use crate::row_order::ColumnFilter;
-use chrono::{DateTime, Duration, FixedOffset, Local, NaiveDate, NaiveDateTime, NaiveTime};
+use crate::strftime::{Use, to_jiff};
 use egui::{
     ComboBox, DragValue, Label, Response, RichText, Sense, Stroke, TextEdit, TextWrapMode, Ui,
     Vec2, Widget,
 };
+use jiff::civil::{Date, Time};
+use jiff::fmt::strtime::{self, BrokenDownTime};
+use jiff::fmt::temporal::Pieces;
+use jiff::tz::{Offset, TimeZone};
+use jiff::{Span, Timestamp, ZonedDateTime};
 use rvariant::{Number, Variant, VariantTy};
 use std::borrow::Cow;
 use std::cmp::Ordering;
@@ -358,8 +363,10 @@ impl<M: TableModel> CellUi<M> for FormattedCellUi {
 
 /// How dates, times, date-times and string lists are shown, and the text the date editor parses.
 ///
-/// Format strings are [chrono `strftime`](https://docs.rs/chrono/latest/chrono/format/strftime/)
-/// patterns. The editor accepts the configured format first, then ISO 8601.
+/// Format strings are `strftime` patterns, as in
+/// [chrono](https://docs.rs/chrono/0.4/chrono/format/strftime/), applied through
+/// [jiff](https://docs.rs/jiff/1/jiff/fmt/strtime/). A format that can't apply to a value shows
+/// the value's own text. The editor accepts the configured format first, then ISO 8601.
 #[derive(Clone, Debug)]
 pub struct CellFormats {
     /// Format of `Date` values, `%Y-%m-%d` by default.
@@ -373,7 +380,7 @@ pub struct CellFormats {
     /// formatted value as a tooltip. The editor accepts the same words as well.
     pub relative_days: bool,
     /// What "today" is for `relative_days`; `None` is the local date. Set it for tests.
-    pub today: Option<NaiveDate>,
+    pub today: Option<Date>,
     /// Show `StrList` values on one line, items joined by this text (e.g. ", "). `None`
     /// (the default): one numbered line per item.
     pub list_separator: Option<String>,
@@ -393,18 +400,29 @@ impl Default for CellFormats {
 }
 
 impl CellFormats {
-    fn today(&self) -> NaiveDate {
-        self.today.unwrap_or_else(|| Local::now().date_naive())
+    fn today(&self) -> Date {
+        self.today.unwrap_or_else(|| ZonedDateTime::now().date())
+    }
+
+    /// `days` after today, `None` past the range of dates.
+    fn today_plus(&self, days: i64) -> Option<Date> {
+        let span = Span::new().try_days(days).ok()?;
+        self.today().checked_add(span).ok()
     }
 
     /// The value in its configured format, never relative.
     pub fn absolute(&self, value: &Variant) -> String {
-        match value {
-            Variant::Date(d) => d.format(&self.date).to_string(),
-            Variant::Time(t) => t.format(&self.time).to_string(),
-            Variant::DateTime(dt) => dt.format(&self.datetime).to_string(),
-            other => other.to_string(),
-        }
+        let (format, broken_down) = match value {
+            Variant::Date(d) => (&self.date, BrokenDownTime::from(*d)),
+            Variant::Time(t) => (&self.time, BrokenDownTime::from(*t)),
+            Variant::DateTime(dt) => (&self.datetime, BrokenDownTime::from(dt)),
+            other => return other.to_string(),
+        };
+        let format = to_jiff(format, Use::Format(&broken_down));
+        // A format jiff can't apply (unknown directive, no date in a time) shows the value as is.
+        broken_down
+            .to_string(format.as_bytes())
+            .unwrap_or_else(|_| value.to_string())
     }
 
     /// The text shown in a cell: relative days if enabled, else [`absolute`](Self::absolute).
@@ -412,11 +430,11 @@ impl CellFormats {
         if self.relative_days {
             let date = match value {
                 Variant::Date(d) => Some(*d),
-                Variant::DateTime(dt) => Some(dt.date_naive()),
+                Variant::DateTime(dt) => Some(dt.date()),
                 _ => None,
             };
-            if let Some(date) = date {
-                return relative_days_text((date - self.today()).num_days());
+            if let Some(days) = date.and_then(|date| self.today().until(date).ok()) {
+                return relative_days_text(days.get_days().into());
             }
         }
         self.absolute(value)
@@ -427,51 +445,74 @@ impl CellFormats {
         let text = text.trim();
         match like {
             Variant::Date(_) => self.parse_date(text).map(Variant::Date),
-            Variant::Time(_) => NaiveTime::parse_from_str(text, &self.time)
-                .or_else(|_| NaiveTime::parse_from_str(text, "%H:%M:%S%.f"))
-                .or_else(|_| NaiveTime::parse_from_str(text, "%H:%M"))
+            Variant::Time(_) => strtime::parse(to_jiff(&self.time, Use::Parse).as_bytes(), text)
+                .and_then(|t| t.to_time())
                 .ok()
-                .map(Variant::Time),
-            Variant::DateTime(old) => self.parse_datetime(text, *old.offset()),
+                .map(Variant::Time)
+                .or_else(|| Variant::try_from_str(text, &VariantTy::Time).ok()),
+            Variant::DateTime(old) => self.parse_datetime(text, old.offset()),
             _ => None,
         }
     }
 
-    fn parse_date(&self, text: &str) -> Option<NaiveDate> {
+    fn parse_date(&self, text: &str) -> Option<Date> {
         if self.relative_days
             && let Some(days) = parse_relative_days(text)
         {
-            return self.today().checked_add_signed(Duration::days(days));
+            return self.today_plus(days);
         }
-        NaiveDate::parse_from_str(text, &self.date)
-            .or_else(|_| NaiveDate::parse_from_str(text, "%Y-%m-%d"))
+        strtime::parse(to_jiff(&self.date, Use::Parse).as_bytes(), text)
+            .and_then(|t| t.to_date())
             .ok()
+            .or_else(|| match Variant::try_from_str(text, &VariantTy::Date) {
+                Ok(Variant::Date(d)) => Some(d),
+                _ => None,
+            })
     }
 
-    fn parse_datetime(&self, text: &str, offset: FixedOffset) -> Option<Variant> {
+    /// Text without an offset is in `offset`, the one of the value being edited.
+    fn parse_datetime(&self, text: &str, offset: Offset) -> Option<Variant> {
+        let in_offset = TimeZone::fixed(offset);
         if self.relative_days
             && let Some(days) = parse_relative_days(text)
         {
-            let date = self.today().checked_add_signed(Duration::days(days))?;
-            let dt = date
-                .and_time(NaiveTime::MIN)
-                .and_local_timezone(offset)
-                .single()?;
-            return Some(Variant::DateTime(dt));
+            let midnight = self.today_plus(days)?.to_datetime(Time::MIN);
+            return midnight
+                .to_zoned_datetime(in_offset)
+                .ok()
+                .map(Variant::DateTime);
         }
-        let local = |naive: NaiveDateTime| naive.and_local_timezone(offset).single();
-        DateTime::parse_from_str(text, &self.datetime)
+        let configured = strtime::parse(to_jiff(&self.datetime, Use::Parse).as_bytes(), text)
             .ok()
+            .and_then(|t| {
+                if let Some(offset) = t.offset() {
+                    t.to_datetime()
+                        .ok()?
+                        .to_zoned_datetime(TimeZone::fixed(offset))
+                        .ok()
+                } else if let Some(instant) = t.timestamp() {
+                    let nanos = t.subsec_nanosecond().unwrap_or(0);
+                    let instant = Timestamp::new(instant.as_second(), nanos).ok()?;
+                    Some(instant.to_zoned_datetime(TimeZone::UTC))
+                } else {
+                    t.to_datetime()
+                        .ok()?
+                        .to_zoned_datetime(in_offset.clone())
+                        .ok()
+                }
+            });
+        configured
             .or_else(|| {
-                NaiveDateTime::parse_from_str(text, &self.datetime)
-                    .ok()
-                    .and_then(local)
-            })
-            .or_else(|| DateTime::parse_from_rfc3339(text).ok())
-            .or_else(|| {
-                NaiveDateTime::parse_from_str(text, "%Y-%m-%d %H:%M:%S")
-                    .ok()
-                    .and_then(local)
+                // ISO 8601 / RFC 3339 with a time; a bracketed zone name is not read.
+                let pieces = Pieces::parse(text).ok()?;
+                if pieces.time_zone_annotation().is_some() {
+                    return None;
+                }
+                let tz = pieces
+                    .to_numeric_offset()
+                    .map_or(in_offset, TimeZone::fixed);
+                let date_time = pieces.date().to_datetime(pieces.time()?);
+                date_time.to_zoned_datetime(tz).ok()
             })
             .map(Variant::DateTime)
     }

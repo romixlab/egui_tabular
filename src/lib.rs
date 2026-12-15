@@ -3,6 +3,7 @@ pub mod cell_ui;
 pub mod commands;
 pub mod importers;
 pub mod row_order;
+mod strftime;
 pub mod table_view;
 mod util;
 

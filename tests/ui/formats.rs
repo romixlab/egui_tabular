@@ -1,11 +1,10 @@
-//! `CellFormats` (EDIT-13): what each format directive shows and what the editor parses, pinned as text.
+//! `CellFormats` (EDIT-13): what each format directive shows and what the editor parses, pinned as
+//! text. The rows were taken from the chrono implementation; a row whose result changed with jiff
+//! names the old result.
 
 use egui_tabular::CellFormats;
+use egui_tabular::rvariant::VariantTy::{Date, DateTime, Time};
 use egui_tabular::rvariant::{Variant, VariantTy};
-
-const Date: VariantTy = VariantTy::Date;
-const Time: VariantTy = VariantTy::Time;
-const DateTime: VariantTy = VariantTy::DateTime;
 
 fn value(ty: &VariantTy, text: &str) -> Variant {
     Variant::try_from_str(text, ty).unwrap()
@@ -203,6 +202,124 @@ const SHOWN: &[(VariantTy, &str, &str, &str)] = &[
         "2026-12-31T21:45:00Z",
         "Thu, 31 Dec 2026 21:45:00 +0000",
     ),
+    (Date, "%Y|%y|%C|%G|%g", "0026-01-05", "0026|26|00|0026|26"),
+    // chrono: I5 for %C
+    (
+        Date,
+        "%Y|%y|%C|%G|%g",
+        "-0001-12-31",
+        "-0001|99|00|-0001|99",
+    ),
+    (Date, "%Y|%y|%C|%G|%g", "0999-06-01", "0999|99|09|0999|99"),
+    (Date, "%n|%t|%u|%V", "0026-01-05", "\n|\t|1|02"),
+    (Date, "%n|%t|%u|%V", "-0001-12-31", "\n|\t|5|52"),
+    (Date, "%n|%t|%u|%V", "0999-06-01", "\n|\t|6|22"),
+    (Date, "%-m/%-d/%Y", "0026-01-05", "1/5/0026"),
+    (Date, "%-m/%-d/%Y", "-0001-12-31", "12/31/-0001"),
+    (Date, "%-m/%-d/%Y", "0999-06-01", "6/1/0999"),
+    (Date, "%e.%m.", "0026-01-05", " 5.01."),
+    (Date, "%e.%m.", "-0001-12-31", "31.12."),
+    (Date, "%e.%m.", "0999-06-01", " 1.06."),
+    (Time, "%I %p|%l %P|%-I", "00:00:00", "12 AM|12 am|12"),
+    (Time, "%I %p|%l %P|%-I", "12:00:00.000001", "12 PM|12 pm|12"),
+    (
+        Time,
+        "%I %p|%l %P|%-I",
+        "23:59:59.123456789",
+        "11 PM|11 pm|11",
+    ),
+    (Time, "%I %p|%l %P|%-I", "07:08:09.120", "07 AM| 7 am|7"),
+    (
+        Time,
+        "%.f|%.3f|%3f|%6f|%9f",
+        "00:00:00",
+        "|.000|000|000000|000000000",
+    ),
+    (
+        Time,
+        "%.f|%.3f|%3f|%6f|%9f",
+        "12:00:00.000001",
+        ".000001|.000|000|000001|000001000",
+    ),
+    (
+        Time,
+        "%.f|%.3f|%3f|%6f|%9f",
+        "23:59:59.123456789",
+        ".123456789|.123|123|123456|123456789",
+    ),
+    (
+        Time,
+        "%.f|%.3f|%3f|%6f|%9f",
+        "07:08:09.120",
+        ".120|.120|120|120000|120000000",
+    ),
+    (Time, "%H%M%S", "00:00:00", "000000"),
+    (Time, "%H%M%S", "12:00:00.000001", "120000"),
+    (Time, "%H%M%S", "23:59:59.123456789", "235959"),
+    (Time, "%H%M%S", "07:08:09.120", "070809"),
+    // chrono: -09, the minutes lost
+    (
+        DateTime,
+        "%z|%:z|%::z|%:::z",
+        "2026-06-30T23:59:59.123456789-09:30",
+        "-0930|-09:30|-09:30:00|-09:30",
+    ),
+    (
+        DateTime,
+        "%z|%:z|%::z|%:::z",
+        "2026-01-01T00:00:00.000001+14:00",
+        "+1400|+14:00|+14:00:00|+14",
+    ),
+    (
+        DateTime,
+        "%z|%:z|%::z|%:::z",
+        "1969-12-31T23:59:59.5Z",
+        "+0000|+00:00|+00:00:00|+00",
+    ),
+    (
+        DateTime,
+        "%+",
+        "2026-06-30T23:59:59.123456789-09:30",
+        "2026-06-30T23:59:59.123456789-09:30",
+    ),
+    (
+        DateTime,
+        "%+",
+        "2026-01-01T00:00:00.000001+14:00",
+        "2026-01-01T00:00:00.000001+14:00",
+    ),
+    (
+        DateTime,
+        "%+",
+        "1969-12-31T23:59:59.5Z",
+        "1969-12-31T23:59:59.500+00:00",
+    ),
+    (
+        DateTime,
+        "%s|%Z",
+        "2026-06-30T23:59:59.123456789-09:30",
+        "1782898199|-09:30",
+    ),
+    (
+        DateTime,
+        "%s|%Z",
+        "2026-01-01T00:00:00.000001+14:00",
+        "1767175200|+14:00",
+    ),
+    (DateTime, "%s|%Z", "1969-12-31T23:59:59.5Z", "-1|+00:00"),
+    (
+        DateTime,
+        "%.f",
+        "2026-06-30T23:59:59.123456789-09:30",
+        ".123456789",
+    ),
+    (
+        DateTime,
+        "%.f",
+        "2026-01-01T00:00:00.000001+14:00",
+        ".000001",
+    ),
+    (DateTime, "%.f", "1969-12-31T23:59:59.5Z", ".500"),
 ];
 
 /// (type, format, typed text, value parsed or `None`). `DateTime` edits start from a value at -08:00, the
@@ -227,7 +344,8 @@ const PARSED: &[(VariantTy, &str, &str, Option<&str>)] = &[
     ),
     (Date, "%A, %B %d, %Y", "Sunday, March 07, 2026", None),
     (Date, "%F", "2026-03-07", Some("2026-03-07")),
-    (Date, "%Y-%m-%d", "07.03.2026", None),
+    // chrono: None
+    (Date, "%Y-%m-%d", "07.03.2026", Some("2026-03-07")),
     (Date, "%Y-%m-%d", "2026-03-07 ", Some("2026-03-07")),
     (Date, "%Y-%m-%d", "x", None),
     (Date, "%d.%m.%Y", "07.03.2026x", None),
@@ -244,7 +362,8 @@ const PARSED: &[(VariantTy, &str, &str, Option<&str>)] = &[
     (Time, "%H:%M", "21:05", Some("21:05:00")),
     (Time, "%H:%M", "21:05:07", Some("21:05:07")),
     (Time, "%H:%M:%S", "24:00:00", None),
-    (Time, "%H:%M:%S", "23:59:60", Some("23:59:60")),
+    // chrono: 23:59:60, a leap second
+    (Time, "%H:%M:%S", "23:59:60", Some("23:59:59")),
     (Time, "%H:%M:%S", "x", None),
     (Time, "%H.%M", "21.05", Some("21:05:00")),
     (Time, "%T", "21:05:07", Some("21:05:07")),
@@ -254,7 +373,13 @@ const PARSED: &[(VariantTy, &str, &str, Option<&str>)] = &[
         "2026-03-07 09:05:03",
         Some("2026-03-07T09:05:03-08:00"),
     ),
-    (DateTime, "%Y-%m-%d %H:%M:%S", "2026-03-07 09:05", None),
+    // chrono: None
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07 09:05",
+        Some("2026-03-07T09:05:00-08:00"),
+    ),
     (
         DateTime,
         "%Y-%m-%d %H:%M:%S",
@@ -307,7 +432,13 @@ const PARSED: &[(VariantTy, &str, &str, Option<&str>)] = &[
     (DateTime, "%s", "1772874303", Some("2026-03-07T09:05:03Z")),
     (DateTime, "%Y-%m-%d %H:%M:%S", "x", None),
     (DateTime, "%Y-%m-%d %H:%M:%S", "2026-03-07", None),
-    (DateTime, "%Y-%m-%d %H:%M:%S", "2026-03-07 09:05:03.5", None),
+    // chrono: None
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07 09:05:03.5",
+        Some("2026-03-07T09:05:03.500-08:00"),
+    ),
     (
         DateTime,
         "%Y-%m-%dT%H:%M:%S%.f%:z",
@@ -326,32 +457,187 @@ const PARSED: &[(VariantTy, &str, &str, Option<&str>)] = &[
         "Sat, 7 Mar 2026 09:05:03 +0100",
         None,
     ),
+    (Date, "%Y-%m-%d", "0026-01-05", Some("0026-01-05")),
+    (Date, "%Y-%m-%d", "26-01-05", Some("0026-01-05")),
+    (Date, "%d.%m.%Y", "5.1.26", Some("0026-01-05")),
+    (Date, "%Y%m%d", "20260105", Some("2026-01-05")),
+    (Date, "%y%m%d", "260105", Some("2026-01-05")),
+    (Date, "%d %B %Y", "5 January 2026", Some("2026-01-05")),
+    (Date, "%d %b %Y", "5 jan 2026", Some("2026-01-05")),
+    (Date, "%d %b %Y", "5 JAN 2026", Some("2026-01-05")),
+    (Date, "%Y-%m-%d", "2026-02-29", None),
+    (Date, "%Y-%m-%d", "-0001-12-31", Some("-0001-12-31")),
+    (Date, "%G-W%V-%u", "2026-W10-6", Some("2026-03-07")),
+    (Date, "%Y-%m-%d", "", None),
+    (Date, "%d.%m.%Y", "  05.01.2026  ", Some("2026-01-05")),
+    (Date, "%x", "03/07/26", Some("2026-03-07")),
+    (Date, "%v", " 7-Mar-2026", Some("2026-03-07")),
+    (Date, "%D", "03/07/26", Some("2026-03-07")),
+    (Time, "%H:%M:%S", "07:08:09.120", Some("07:08:09.120")),
+    (Time, "%H:%M:%S", "7:08", Some("07:08:00")),
+    (Time, "%I:%M:%S %p", "12:00:00 AM", Some("00:00:00")),
+    (Time, "%I:%M:%S %p", "12:00:00 PM", Some("12:00:00")),
+    (Time, "%r", "09:05:03 PM", Some("21:05:03")),
+    (
+        Time,
+        "%H:%M:%S%.f",
+        "07:08:09.123456789",
+        Some("07:08:09.123456789"),
+    ),
+    (Time, "%H:%M:%S%.3f", "07:08:09.120", Some("07:08:09.120")),
+    (
+        Time,
+        "%H:%M:%S",
+        "07:08:09.1234567891",
+        Some("07:08:09.123456789"),
+    ),
+    (Time, "%H%M%S", "070809", Some("07:08:09")),
+    (Time, "%H:%M", "7:8", Some("07:08:00")),
+    (Time, "%H:%M:%S", "25:00:00", None),
+    (Time, "%H:%M:%S", "07:60:00", None),
+    (Time, "%X", "07:08:09", Some("07:08:09")),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03.123456789-09:30",
+        Some("2026-03-07T09:05:03.123456789-09:30"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07t09:05:03z",
+        Some("2026-03-07T09:05:03Z"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07 09:05:03Z",
+        Some("2026-03-07T09:05:03Z"),
+    ),
+    // chrono: None
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03",
+        Some("2026-03-07T09:05:03-08:00"),
+    ),
+    // chrono: None
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03+0100",
+        Some("2026-03-07T09:05:03+01:00"),
+    ),
+    // chrono: None
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03+01",
+        Some("2026-03-07T09:05:03+01:00"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03-00:00",
+        Some("2026-03-07T09:05:03Z"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-07T09:05:03+01:00[Europe/Paris]",
+        None,
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M",
+        "2026-03-07 09:05",
+        Some("2026-03-07T09:05:00-08:00"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M %z",
+        "2026-03-07 09:05 -0930",
+        Some("2026-03-07T09:05:00-09:30"),
+    ),
+    // chrono: the offset ignored
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M %Z",
+        "2026-03-07 09:05 +01:00",
+        Some("2026-03-07T09:05:00+01:00"),
+    ),
+    // chrono: None
+    (DateTime, "%s", "-1", Some("1969-12-31T23:59:59Z")),
+    (DateTime, "%s%.f", "1.5", Some("1970-01-01T00:00:01.500Z")),
+    (
+        DateTime,
+        "%+",
+        "2026-03-07T09:05:03.250+05:30",
+        Some("2026-03-07T09:05:03.250+05:30"),
+    ),
+    (
+        DateTime,
+        "%c",
+        "Thu Dec 31 21:45:00 2026",
+        Some("2026-12-31T21:45:00-08:00"),
+    ),
+    (DateTime, "%d.%m.%Y %H:%M:%S", "07.03.2026 24:00:00", None),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M:%S",
+        "2026-03-08 02:30:00",
+        Some("2026-03-08T02:30:00-08:00"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M %Z",
+        "2026-03-07 09:05 CET",
+        Some("2026-03-07T09:05:00-08:00"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M %Z",
+        "2026-03-07 09:05 Europe/Paris",
+        Some("2026-03-07T09:05:00-08:00"),
+    ),
+    (
+        DateTime,
+        "%Y-%m-%d %H:%M %Z",
+        "2026-03-07 09:05",
+        Some("2026-03-07T09:05:00-08:00"),
+    ),
 ];
 
 #[test]
 fn formats_show_values() {
-    for (ty, format, v, shown) in SHOWN {
-        assert_eq!(
-            with_format(ty, format).absolute(&value(ty, v)),
-            *shown,
-            "{format:?} {v:?}"
-        );
-    }
+    let wrong: Vec<_> = SHOWN
+        .iter()
+        .filter_map(|(ty, format, v, shown)| {
+            let got = with_format(ty, format).absolute(&value(ty, v));
+            (got != *shown).then(|| format!("{format:?} {v:?}: {got:?}, expected {shown:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
 fn editor_parses_formats() {
-    for (ty, format, text, parsed) in PARSED {
-        let like = match ty {
-            VariantTy::Date => value(ty, "2000-01-01"),
-            VariantTy::Time => value(ty, "00:00"),
-            _ => value(ty, "2000-01-01T00:00:00-08:00"),
-        };
-        let got = with_format(ty, format)
-            .parse(text, &like)
-            .map(|v| v.to_string());
-        assert_eq!(got.as_deref(), *parsed, "{format:?} {text:?}");
-    }
+    let wrong: Vec<_> = PARSED
+        .iter()
+        .filter_map(|(ty, format, text, parsed)| {
+            let like = match ty {
+                VariantTy::Date => value(ty, "2000-01-01"),
+                VariantTy::Time => value(ty, "00:00"),
+                _ => value(ty, "2000-01-01T00:00:00-08:00"),
+            };
+            let got = with_format(ty, format)
+                .parse(text, &like)
+                .map(|v| v.to_string());
+            (got.as_deref() != *parsed)
+                .then(|| format!("{format:?} {text:?}: {got:?}, expected {parsed:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]

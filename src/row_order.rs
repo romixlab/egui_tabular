@@ -348,10 +348,10 @@ fn compare_values(a: &Variant, b: &Variant, options: &RowOrderOptions) -> Orderi
 
 /// Point in time of a `Date` (midnight UTC) or `DateTime`, so that a column or a filter bound
 /// may mix the two.
-fn date_key(value: &Variant) -> Option<i64> {
+fn date_key(value: &Variant) -> Option<jiff::civil::DateTime> {
     match value {
-        Variant::Date(d) => Some(d.and_time(chrono::NaiveTime::MIN).and_utc().timestamp()),
-        Variant::DateTime(dt) => Some(dt.timestamp()),
+        Variant::Date(d) => Some(d.to_datetime(jiff::civil::Time::MIN)),
+        Variant::DateTime(dt) => Some(jiff::tz::TimeZone::UTC.to_datetime(dt.timestamp())),
         _ => None,
     }
 }

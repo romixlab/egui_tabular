@@ -1,3 +1,4 @@
+use egui_tabular::rvariant::jiff::{self, ToSpan};
 use egui_tabular::rvariant::{Number, NumberTy, Variant, VariantTy};
 use egui_tabular::{
     CellCoord, ColumnDef, ColumnFilter, ColumnUid, FormattedCellUi, TableEvent, TableModel,
@@ -122,9 +123,9 @@ impl Default for SimpleApp {
         ]);
         let mut rng = fastrand::Rng::new();
         let mut name_gen = names::Generator::with_naming(names::Name::Numbered);
-        let first_day = chrono::NaiveDate::from_ymd_opt(2026, 1, 1).unwrap();
+        let first_day = jiff::civil::date(2026, 1, 1);
         for _ in 0..10_000 {
-            let due = first_day + chrono::Days::new(rng.u64(0..365));
+            let due = first_day + rng.i64(0..365).days();
             table.insert_row([
                 (NAME, Variant::Str(name_gen.next().unwrap())),
                 (

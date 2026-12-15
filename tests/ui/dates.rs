@@ -2,18 +2,19 @@
 //! sort and range filter of date columns.
 
 use crate::fixture::Table;
-use chrono::NaiveDate;
 use egui::Key;
+use egui_tabular::rvariant::jiff::civil::{Date, Time};
+use egui_tabular::rvariant::jiff::tz::TimeZone;
 use egui_tabular::rvariant::{Variant, VariantTy};
 use egui_tabular::{
     CellFormats, ColumnDef, ColumnFilter, ColumnUid, FormattedCellUi, RowUid, SortKey, VariantTable,
 };
 
-fn date(y: i32, m: u32, d: u32) -> NaiveDate {
-    NaiveDate::from_ymd_opt(y, m, d).unwrap()
+fn date(y: i16, m: i8, d: i8) -> Date {
+    Date::new(y, m, d).unwrap()
 }
 
-fn table(days: &[NaiveDate], formats: CellFormats) -> Table<VariantTable, FormattedCellUi> {
+fn table(days: &[Date], formats: CellFormats) -> Table<VariantTable, FormattedCellUi> {
     let mut model = VariantTable::new([ColumnDef::new("D", VariantTy::Date)]);
     for d in days {
         model.insert_row([(ColumnUid(0), Variant::Date(*d))]);
@@ -84,8 +85,9 @@ fn editor_accepts_relative_days() {
 #[test]
 fn view_sorts_mixed_dates_and_date_times_by_time() {
     let mut model = VariantTable::new([ColumnDef::new("D", VariantTy::DateTime)]);
-    let at = |d: NaiveDate, h| {
-        Variant::DateTime(d.and_hms_opt(h, 0, 0).unwrap().and_utc().fixed_offset())
+    let at = |d: Date, h| {
+        let dt = d.to_datetime(Time::new(h, 0, 0, 0).unwrap());
+        Variant::DateTime(dt.to_zoned_datetime(TimeZone::UTC).unwrap())
     };
     // Kept as given: a Date among DateTimes still sorts by its point in time.
     for v in [
