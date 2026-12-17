@@ -143,6 +143,30 @@ impl<M: TableModel + 'static, C: CellUi<M> + 'static> Table<M, C> {
         self.rows.iter().position(|&r| r == hovered)
     }
 
+    /// Mark the row at natural index `row` as hovered in another view
+    /// (`TableView::set_linked_hover`), `None` to clear it, and redraw.
+    pub fn link_hover(&mut self, row: Option<usize>) {
+        let uid = row.map(|r| self.rows[r]);
+        self.h.state_mut().view.set_linked_hover(uid);
+        self.h.run();
+    }
+
+    /// The frame's RGBA pixels, for comparing two looks without a checked-in snapshot, with
+    /// `blank` painted black: e.g. the cursor, which the harness draws at the pointer.
+    pub fn pixels(&mut self, blank: egui::Rect) -> Vec<u8> {
+        let mut image = self.h.render().expect("render the frame");
+        let ppp = self.h.ctx.pixels_per_point();
+        let (w, h) = (image.width(), image.height());
+        let x = (blank.left() * ppp).max(0.0) as u32..((blank.right() * ppp) as u32).min(w);
+        let y = (blank.top() * ppp).max(0.0) as u32..((blank.bottom() * ppp) as u32).min(h);
+        for py in y {
+            for px in x.clone() {
+                image.get_pixel_mut(px, py).0 = [0, 0, 0, 255];
+            }
+        }
+        image.into_raw()
+    }
+
     /// The open cell editor, if any.
     pub fn editor(&self) -> Option<Node<'_>> {
         self.h.query_by_role(Role::TextInput)

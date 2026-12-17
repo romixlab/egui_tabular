@@ -31,3 +31,27 @@ fn hovered_row_follows_the_pointer() {
     t.pointer_away();
     assert_eq!(t.hovered_row(), None);
 }
+
+/// A row marked as hovered in another view looks as if the pointer were on it, and only while
+/// it is marked.
+#[test]
+fn linked_hover_looks_like_pointer_hover() {
+    let size = egui::Vec2::new(260.0, 160.0);
+    let mut pointer = Table::grid_with(egui_kittest::Harness::builder().with_size(size), 3, 5);
+    // on the cell's empty part: a label under the pointer is drawn a shade darker
+    let at = pointer.center("C3") + egui::Vec2::new(25.0, 0.0);
+    // where the harness draws its cursor, left out of every comparison
+    let cursor = egui::Rect::from_min_size(at, egui::Vec2::splat(18.0)).expand(2.0);
+    pointer.hover_at(at);
+    assert_eq!(pointer.hovered_row(), Some(2));
+    let hovered = pointer.pixels(cursor);
+
+    let mut t = Table::grid_with(egui_kittest::Harness::builder().with_size(size), 3, 5);
+    let plain = t.pixels(cursor);
+    assert!(plain != hovered, "the pointer's hover fill shows");
+    t.link_hover(Some(2));
+    assert_eq!(t.hovered_row(), None, "a linked hover is not the pointer's");
+    assert!(t.pixels(cursor) == hovered, "row 3 has the hover fill");
+    t.link_hover(None);
+    assert!(t.pixels(cursor) == plain, "the mark is gone");
+}

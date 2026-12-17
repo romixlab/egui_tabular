@@ -37,6 +37,8 @@ pub(super) struct State {
     pub(super) selected_range: Option<SelectedRange>,
     /// The row under the pointer in the frame being drawn; reported in `TableViewOutput`.
     pub(super) hovered_row: Option<RowUid>,
+    /// The row the app marks as hovered in another view (`TableView::set_linked_hover`).
+    pub(super) linked_row: Option<RowUid>,
     /// Column to scroll into view on the next horizontal layout, set by an arrow-key move.
     /// Pinned columns never need it: they are always visible.
     pub(super) reveal_col: Option<ColumnUid>,
@@ -76,6 +78,7 @@ impl Default for State {
             requests: vec![],
             selected_range: None,
             hovered_row: None,
+            linked_row: None,
             reveal_col: None,
             edit: None,
             revision: None,

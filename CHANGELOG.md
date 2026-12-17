@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `TableViewOutput::hovered_row` (VIEW-20): the row under the pointer, for views linked to the table.
+- `TableView::set_linked_hover` (VIEW-21): marks a row hovered in another view with the hover fill.
 
 ## [0.4.0] - 2026-12-15
 

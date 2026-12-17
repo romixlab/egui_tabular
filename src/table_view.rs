@@ -345,6 +345,13 @@ impl TableView {
         self.state.requests.push(state::Request::ScrollToRow(row));
     }
 
+    /// Mark `row` as hovered in another view, e.g. a plot linked to the table: it gets the hover
+    /// fill until changed. `None` removes the mark. Not reported as
+    /// [`TableViewOutput::hovered_row`]: that is the pointer's row.
+    pub fn set_linked_hover(&mut self, row: Option<RowUid>) {
+        self.state.linked_row = row;
+    }
+
     /// Re-apply sort and filter on the next [`show`](Self::show): for
     /// [`SortPolicy::OnDemand`](crate::SortPolicy::OnDemand), or after something a
     /// [`CellUi::compare`] or [`CellUi::matches`] hook depends on changed.
@@ -1280,6 +1287,7 @@ impl TableView {
             .filter(|_| ui.rect_contains_pointer(clip));
         let selectable_text = self.options.selectable_text;
         let s = &mut self.state;
+        let linked_row = s.linked_row;
         let mut commit_edit = None;
         let mut repaint = false;
 
@@ -1472,7 +1480,7 @@ impl TableView {
             }
             let row_fill = if is_editing_cell_on_this_row {
                 Some(visual.selection.bg_fill)
-            } else if hovered {
+            } else if hovered || linked_row == Some(row_uid) {
                 Some(visual.widgets.hovered.bg_fill)
             } else if row_idx % 2 == 1 {
                 Some(visual.faint_bg_color)

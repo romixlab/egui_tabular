@@ -163,6 +163,7 @@ pub(super) fn show_span_cells<M: TableModel, C: CellUi<M>>(
         spans,
     } = frame;
     let visual = ui.visuals().clone();
+    let linked_idx = s.linked_row.and_then(|row| s.rows.index_of(row));
     for span in spans {
         let SpanCell {
             slot,
@@ -227,8 +228,9 @@ pub(super) fn show_span_cells<M: TableModel, C: CellUi<M>>(
         if hovered {
             s.hovered_row = Some(first_row);
         }
+        let linked = linked_idx.is_some_and(|idx| (first_idx..=last_idx).contains(&idx));
         // Opaque, so that the stripes and hover fills of the covered rows don't show through.
-        let base = if hovered {
+        let base = if hovered || linked {
             visual.widgets.hovered.bg_fill
         } else {
             visual.panel_fill
