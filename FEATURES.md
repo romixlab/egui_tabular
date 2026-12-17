@@ -227,7 +227,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | "No columns" state with "Create column" button | ✅ done | Offered only if the model can create columns. |
 | Multiple tables in one parent `Ui` | ✅ done | All view ids derive from `TableViewOptions::id_salt` (salted with the parent `Ui`'s id). |
 | Several views over one model | ✅ done | Each view tracks the model's `Revision` itself (FLAGS-1). Tested. |
-| View output: `TableViewOutput { response, events }` | ✅ done | `TableEvent::{SelectionChanged, CellCommitted, EditCancelled, CommandFailed, ColumnMappingChanged, ColumnsReordered, RowClicked, RowDoubleClicked, SortChanged, ConfigChanged, RowsCreated, Message}`. |
+| View output: `TableViewOutput { response, events, hovered_row }` | ✅ done | `TableEvent::{SelectionChanged, CellCommitted, EditCancelled, CommandFailed, ColumnMappingChanged, ColumnsReordered, RowClicked, RowDoubleClicked, SortChanged, ConfigChanged, RowsCreated, Message}`. |
 | Row click and selection by `RowUid` (detail panels) | ✅ done | VIEW-13: `TableEvent::RowClicked { row, col }` (also on an already selected row; `col: None` for the row number), `RowDoubleClicked`; `TableView::{active_row, selected_rows, visible_rows, visible_columns, row_counts}`. |
 | Cell background colors / corner triangles / tooltips | ✅ done | |
 | Selection: single cell, rectangle, whole row, select all | 🐛 buggy | See [SEL-*](#selection-and-keyboard). |
@@ -258,6 +258,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Empty, loading and error states | 🚧 partial | "No columns" and "Add row" states exist, per capabilities. No loading state for lazy models (`CellState::Loading`, U5). |
 | User feedback for refused or failed actions | ✅ done | `TableEvent::Message { level, text }` (paste without selection, paste the table can't take) and `TableEvent::CommandFailed`; the app shows them (VIEW-10). |
 | Striped rows, hover highlight | ✅ done | Odd rows use `faint_bg_color`, the hovered row `widgets.hovered.bg_fill`. |
+| Hovered row reported to the app | ✅ done | VIEW-20: `TableViewOutput::hovered_row`, the row under the pointer in this frame (a row span's first row, as a click there names), `None` outside the body or under another layer. For a plot or timeline linked to the table. Tests: `hover::hovered_row_follows_the_pointer`, `spans::hovered_row_over_a_span_is_its_first_row`. |
 | Scroll to a newly appended row | ✅ done | `N`, "Append row" in the tool column menus and the "Add row" button. |
 | Visual state persistence (`TableViewConfig` is serde) | ✅ done | VIEW-12: column order, resized widths, hidden columns, sort and filter live in `TableViewConfig` (`#[serde(default)]`, so older saved configs load). The view reads it every frame (the app may change it) and reports its own changes with `TableEvent::ConfigChanged`. Keyed by `ColumnUid`: persist only for models with stable column uids. |
 | Custom column header UI (`CellUi::header_ui`) | ✅ done | |
@@ -355,6 +356,7 @@ the **mouse pointer is over the table**, not based on focus ([SEL-4](#sel-4)).
 | Drag column header | — | Move the column to the drop target's place; the columns in between shift (DND-1). |
 | Drag column right edge | — | Resize the column (full table height is the handle). |
 | Double-click column right edge | — | Return the column to auto width and re-fit it to the header and visible rows, eased (tool column: default width). |
+| Pointer over a row | — | Hover fill on the row; reported as `TableViewOutput::hovered_row` (VIEW-20). |
 | Mouse wheel | Pointer over table | Scroll rows; Shift+wheel scrolls horizontally. |
 | Drag / click scroll bar | — | Drag the thumb, or click the track to jump there. |
 | Arrows (+Shift) | Not editing | Move (grow) selection and scroll the moved edge into view. A row span is one unit: moving onto it selects it whole and reveals it, the next move leaves it (VIEW-16). |

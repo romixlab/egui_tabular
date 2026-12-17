@@ -219,6 +219,10 @@ impl Default for TableViewOptions {
 pub struct TableViewOutput {
     pub response: Response,
     pub events: Vec<TableEvent>,
+    /// The row under the pointer: the one a click there would name in
+    /// [`TableEvent::RowClicked`] (a row span's first row). `None` when the pointer is outside
+    /// the body or covered by another layer, e.g. a menu.
+    pub hovered_row: Option<RowUid>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -367,6 +371,7 @@ impl TableView {
     ) -> TableViewOutput {
         let id = ui.make_persistent_id(self.options.id_salt);
         let caps = self.capabilities(model);
+        self.state.hovered_row = None;
         self.sync_model(model, cell_ui, config);
         self.handle_requests();
         let prev_selection = self.selection_identity();
@@ -391,6 +396,7 @@ impl TableView {
         TableViewOutput {
             response,
             events: std::mem::take(&mut self.state.events),
+            hovered_row: self.state.hovered_row,
         }
     }
 
@@ -1460,9 +1466,13 @@ impl TableView {
             let y_range = Rangef::new(y, y + row_height);
             let row_rect = Rect::from_x_y_ranges(x_range, y_range);
 
+            let hovered = hover_pos.is_some_and(|p| row_rect.contains(p));
+            if hovered {
+                s.hovered_row = Some(row_uid);
+            }
             let row_fill = if is_editing_cell_on_this_row {
                 Some(visual.selection.bg_fill)
-            } else if hover_pos.is_some_and(|p| row_rect.contains(p)) {
+            } else if hovered {
                 Some(visual.widgets.hovered.bg_fill)
             } else if row_idx % 2 == 1 {
                 Some(visual.faint_bg_color)

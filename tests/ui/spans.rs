@@ -117,6 +117,17 @@ fn span_shows_its_text_once() {
     assert!(!t.has("b3"), "covered cells draw nothing of their own");
 }
 
+/// Over a span the hovered row is its first one, the row a click there names; beside it, the
+/// row at the pointer's height.
+#[test]
+fn hovered_row_over_a_span_is_its_first_row() {
+    let mut t = table();
+    t.hover_at(in_b(&t, 4));
+    assert_eq!(t.hovered_row(), Some(2));
+    t.hover("a4");
+    assert_eq!(t.hovered_row(), Some(4));
+}
+
 #[test]
 fn click_selects_the_whole_span() {
     let mut t = table();

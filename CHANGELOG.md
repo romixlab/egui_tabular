@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `TableViewOutput::hovered_row` (VIEW-20): the row under the pointer, for views linked to the table.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

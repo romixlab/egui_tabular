@@ -35,6 +35,8 @@ pub(super) struct State {
     /// Programmatic control, applied at the start of the next `show`.
     pub(super) requests: Vec<Request>,
     pub(super) selected_range: Option<SelectedRange>,
+    /// The row under the pointer in the frame being drawn; reported in `TableViewOutput`.
+    pub(super) hovered_row: Option<RowUid>,
     /// Column to scroll into view on the next horizontal layout, set by an arrow-key move.
     /// Pinned columns never need it: they are always visible.
     pub(super) reveal_col: Option<ColumnUid>,
@@ -73,6 +75,7 @@ impl Default for State {
             order_stale: false,
             requests: vec![],
             selected_range: None,
+            hovered_row: None,
             reveal_col: None,
             edit: None,
             revision: None,

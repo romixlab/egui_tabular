@@ -16,3 +16,18 @@ fn selection_outline_snapshot() {
     t.hover("C4");
     t.h.snapshot("selection_outline");
 }
+
+/// The view reports the row under the pointer, and none once the pointer leaves the body.
+#[test]
+fn hovered_row_follows_the_pointer() {
+    let mut t = Table::grid(3, 5);
+    t.hover("B3");
+    assert_eq!(t.hovered_row(), Some(2));
+    t.hover("C5");
+    assert_eq!(t.hovered_row(), Some(4));
+    t.hover("A");
+    assert_eq!(t.hovered_row(), None, "the header is not a row");
+    t.hover("C5");
+    t.pointer_away();
+    assert_eq!(t.hovered_row(), None);
+}

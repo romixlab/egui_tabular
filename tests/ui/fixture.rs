@@ -24,6 +24,8 @@ pub struct App<M = VariantTable, C = VariantCellUi> {
     pub copied: Option<String>,
     /// Every event the view reported, oldest first.
     pub events: Vec<TableEvent>,
+    /// The row under the pointer in the last frame (`TableViewOutput::hovered_row`).
+    pub hovered: Option<RowUid>,
 }
 
 /// A table over a model `M` shown with `C`. Defaults to [`Table::grid`]'s `VariantTable`.
@@ -94,6 +96,7 @@ impl<M: TableModel + 'static, C: CellUi<M> + 'static> Table<M, C> {
             config: TableViewConfig::default(),
             copied: None,
             events: vec![],
+            hovered: None,
         };
         let h = builder.build_ui_state(
             |ui, app: &mut App<M, C>| {
@@ -101,6 +104,7 @@ impl<M: TableModel + 'static, C: CellUi<M> + 'static> Table<M, C> {
                     .view
                     .show(ui, &mut app.table, &mut app.cell_ui, &mut app.config);
                 app.events.extend(output.events);
+                app.hovered = output.hovered_row;
                 let copied = ui.ctx().output(|o| {
                     o.commands.iter().rev().find_map(|c| match c {
                         OutputCommand::CopyText(text) => Some(text.clone()),
@@ -131,6 +135,12 @@ impl<M: TableModel + 'static, C: CellUi<M> + 'static> Table<M, C> {
 
     pub fn center(&self, text: &str) -> Pos2 {
         self.node(text).rect().center()
+    }
+
+    /// Natural index of the row the view reported under the pointer in the last frame.
+    pub fn hovered_row(&self) -> Option<usize> {
+        let hovered = self.h.state().hovered?;
+        self.rows.iter().position(|&r| r == hovered)
     }
 
     /// The open cell editor, if any.
@@ -311,6 +321,12 @@ impl<M: TableModel + 'static, C: CellUi<M> + 'static> Table<M, C> {
     }
 
     /// Move the pointer off the table.
+    /// Move the pointer to a position, e.g. an empty part of a cell.
+    pub fn hover_at(&mut self, pos: Pos2) {
+        self.h.event(Event::PointerMoved(pos));
+        self.h.run();
+    }
+
     pub fn pointer_away(&mut self) {
         self.h.remove_cursor();
         self.h.run();

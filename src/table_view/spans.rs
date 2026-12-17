@@ -223,8 +223,12 @@ pub(super) fn show_span_cells<M: TableModel, C: CellUi<M>>(
         });
         let meta = model.metadata(coord);
         let level = cell.level.or_else(|| meta.as_ref().and_then(|m| m.level));
+        let hovered = hover_pos.is_some_and(|p| rect.contains(p));
+        if hovered {
+            s.hovered_row = Some(first_row);
+        }
         // Opaque, so that the stripes and hover fills of the covered rows don't show through.
-        let base = if hover_pos.is_some_and(|p| rect.contains(p)) {
+        let base = if hovered {
             visual.widgets.hovered.bg_fill
         } else {
             visual.panel_fill
