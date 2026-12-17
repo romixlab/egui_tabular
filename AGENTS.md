@@ -52,7 +52,8 @@ Cargo workspace (edition 2024):
 
 FEATURES.md has a more detailed layout table.
 
-`rvariant` is a path dependency on `../rvariant`; a sibling checkout is required to build.
+`rvariant` comes by git at its tag (it takes `si_dynamic` by git itself), so neither this workspace
+nor a consumer needs a `[patch]`. Publishing waits for both on crates.io.
 
 ## Commands
 

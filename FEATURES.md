@@ -1341,16 +1341,16 @@ pub struct TableStyle {
 - `CellMetadata` builder methods restated every field. Simplified in step 0.
 - **`Cargo.toml`:** `log = "0"` was too loose, and the workspace declared
   `tabular_core`/`tabular_derive` at `0.1` while the root crate used `0.2`. Both fixed in step 0;
-  the root crate now uses the workspace entries. `rvariant` is still a path dependency to
-  `../rvariant`, so a sibling checkout is required to build.
+  the root crate now uses the workspace entries. `rvariant` comes by git at its tag, with no
+  `[patch]` for a consumer to copy.
 - `.idea/` was committed. Untracked and ignored in step 0.
 - `demos/simple` has placeholder hyperlinks (`"Abc"`, `"Def"`, `github.com/...`).
 - README "Keyboard shortcuts" and "Features" lists should be derived from this file (DOC-4).
 - **No CI.** There is no `.github/`. Planned: `cargo fmt --check`, clippy with `-D warnings`, tests,
   a check that every `--ignored` UI test still fails, a `wasm32-unknown-unknown` build of the crate,
   an MSRV build, and `just dry-publish`.
-- **`rvariant` path dependency** blocks CI and publishing, not only local builds. Use a git or
-  crates.io dependency before CI and before the 0.3.0 release.
+- **`rvariant` not on crates.io:** it comes by git at its tag, which builds anywhere (CI too) but
+  blocks publishing until rvariant 0.6 and si_dynamic 0.3 are released there.
 - **No benchmarks.** Add a headless benchmark (egui_kittest frames, release build) for the
   [performance targets](#goals-use-cases-and-targets): scrolling 1M rows, live append + eviction,
   1M-row sort, and a lookup counter for the row builder.
@@ -1407,7 +1407,7 @@ structurally, so patching them in the old code first would be wasted work.
 8. 📋 **More features:** per-column filters, XLSX import, more editors (EDIT-8, dates, searchable
    enum), multi-line text, translatable strings, pause for live views, hierarchical rows (idea).
 
-**Independent, any time — do first:** CI (needs the `rvariant` dependency fixed), then benchmarks
+**Independent, any time — do first:** CI, then benchmarks
 and property tests (see [housekeeping](#unused-api-dead-code-and-housekeeping)). Small fixes:
 IMPORT-2, IMPORT-3, DOC-4. DOC-5 can start now that step 1 has landed.
 

@@ -20,7 +20,8 @@ authors = ["Roman Isaikin <romix.lab@gmail.com>"]
 eframe = { version = "0.36", features = ["serde", "persistence"] }
 egui = { version = "0.36" }
 egui_tabular = { path = ".", version = "0.4" }
-rvariant = { version = "0.6", default-features = false, features = ["serde"] }
+# Not on crates.io yet: by git at its tag. Its own git dependency on si_dynamic needs no [patch] here or in a consumer.
+rvariant = { git = "https://github.com/romixlab/rvariant", tag = "v0.6.1", version = "0.6.1", default-features = false, features = ["serde"] }
 strum = { version = "0.28", features = ["derive"] }
 tabular_core = { version = "0.4", path = "./tabular_core" }
 tabular_derive = { version = "0.4", path = "./tabular_derive" }
@@ -50,11 +51,6 @@ rfd = "0.17"
 [dev-dependencies]
 egui_kittest = { version = "0.36", features = ["snapshot", "wgpu"] }
 serde_json = "1"
-
-# Until rvariant 0.6 and si_dynamic 0.3 are published: our own repos at fixed tags.
-[patch.crates-io]
-rvariant = { git = "https://github.com/romixlab/rvariant", tag = "v0.6.0" }
-si_dynamic = { git = "https://github.com/romixlab/napier", tag = "v0.3.0" }
 
 [profile.dev]
 debug = false

@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 
 - Cells of number columns (`Number`, `SI`, `SIRange`) are right-aligned, also with a custom `CellUi` (VIEW-22).
+- rvariant 0.6.1 by git at its tag; a consumer needs no `[patch.crates-io]` for rvariant or si_dynamic.
 
 ## [0.4.0] - 2026-12-15
 
