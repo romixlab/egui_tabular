@@ -179,3 +179,58 @@ fn header_types_can_be_hidden() {
     t.h.run();
     assert_eq!(t.h.query_all_by_label("String").count(), 0);
 }
+
+/// Three columns: text ("ab", "a long name"), numbers (7, 12345) and text again ("x", "y").
+fn mixed_types() -> Table {
+    use egui_tabular::rvariant::{NumberTy, Variant, VariantTy};
+    use egui_tabular::{ColumnDef, VariantCellUi, VariantTable};
+    let number = VariantTy::Number(NumberTy::I64);
+    let mut table = VariantTable::new([
+        ColumnDef::new("Name", VariantTy::Str),
+        ColumnDef::new("Count", number.clone()),
+        ColumnDef::new("Note", VariantTy::Str),
+    ]);
+    for (name, count, note) in [("ab", "7", "x"), ("a long name", "12345", "y")] {
+        table.insert_row([
+            (ColumnUid(0), Variant::Str(name.into())),
+            (ColumnUid(1), Variant::try_from_str(count, &number).unwrap()),
+            (ColumnUid(2), Variant::Str(note.into())),
+        ]);
+    }
+    let mut t = Table::custom(table, VariantCellUi);
+    t.h.run();
+    t
+}
+
+/// Numbers end at the right edge of their cell, text starts at the left one (VIEW-22), in an
+/// auto-sized column and in one the user made wider.
+#[test]
+fn numbers_are_right_aligned() {
+    let mut t = mixed_types();
+    for width in [None, Some(200.0)] {
+        if let Some(w) = width {
+            t.config(|c| {
+                c.column_widths.insert(ColumnUid(1), w);
+            });
+        }
+        let (short, long) = (t.node("7").rect(), t.node("12345").rect());
+        // the cell's right edge is the next column's left one; the label is inset by the padding
+        let right = t.node("Note").rect().min.x - 2.0 * 4.0;
+        assert!(
+            (short.max.x - right).abs() < 1.0,
+            "{width:?}: 7 ends at {}, not {right}",
+            short.max.x
+        );
+        assert!(
+            (long.max.x - right).abs() < 1.0,
+            "{width:?}: 12345 ends at {}",
+            long.max.x
+        );
+        assert!(
+            short.min.x > long.min.x + 10.0,
+            "{width:?}: 7 starts right of 12345"
+        );
+        let (a, b) = (t.node("ab").rect(), t.node("a long name").rect());
+        assert_eq!(a.min.x, b.min.x, "text starts at the left edge");
+    }
+}

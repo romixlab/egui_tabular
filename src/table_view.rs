@@ -20,6 +20,7 @@ use egui::{
     PointerButton, PopupAnchor, Pos2, Rangef, Rect, Response, RichText, ScrollArea, Sense, Shape,
     Stroke, TextWrapMode, Tooltip, Ui, UiBuilder, UiKind, UiStackInfo, Vec2, Visuals,
 };
+use rvariant::VariantTy;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use tabular_core::{
     Capabilities, CellCoord, CellLevel, ColumnInfo, ColumnUid, ModelError, Revision, RowPosition,
@@ -52,6 +53,8 @@ struct Slot {
     auto: bool,
     /// Visible area for this slot's cells: the frozen strip, or the scroll viewport.
     clip: Rect,
+    /// Horizontal alignment of the body cells' contents (VIEW-22).
+    align: Align,
 }
 
 /// Column geometry shared by all cells of the current frame. `slots` holds every column, frozen
@@ -81,28 +84,35 @@ impl Slot {
     }
 }
 
-/// Child `Ui` for one cell, laid out top-down inside `rect` minus `pad`. It is clipped to `clip`
-/// intersected with the column, and also to `rect`'s height if `clip_height` is set. With
-/// `measure` set the contents may use up to [`MAX_AUTO_COLUMN_WIDTH`], so that an auto-sized
-/// column can grow to fit them.
+/// Child `Ui` for one cell, laid out top-down inside `rect` minus `pad`, its contents aligned to
+/// `align` horizontally. It is clipped to `clip` intersected with the column, and also to
+/// `rect`'s height if `clip_height` is set. With `measure` set the contents may use up to
+/// [`MAX_AUTO_COLUMN_WIDTH`], so that an auto-sized column can grow to fit them: past the right
+/// edge, or for right-aligned contents past the left edge, so that they still end at the right.
 #[allow(clippy::too_many_arguments)]
 fn cell_child_ui(
     parent: &mut Ui,
     pad: Vec2,
     clip: Rect,
     rect: Rect,
+    align: Align,
     measure: bool,
     clip_height: bool,
     id_salt: Id,
     sense: Sense,
 ) -> Ui {
+    let fit_width = (rect.width() - 2.0 * pad.x).max(0.0);
     let content_width = if measure {
         MAX_AUTO_COLUMN_WIDTH
     } else {
-        (rect.width() - 2.0 * pad.x).max(0.0)
+        fit_width
+    };
+    let left = match align {
+        Align::Max => rect.left() + pad.x + fit_width - content_width,
+        Align::Min | Align::Center => rect.left() + pad.x,
     };
     let max_rect = Rect::from_min_size(
-        rect.min + pad,
+        Pos2::new(left, rect.top() + pad.y),
         Vec2::new(content_width, (rect.height() - 2.0 * pad.y).max(0.0)),
     );
     let mut ui = parent.new_child(
@@ -110,7 +120,7 @@ fn cell_child_ui(
             .id_salt(id_salt)
             .ui_stack_info(UiStackInfo::new(UiKind::TableCell))
             .max_rect(max_rect)
-            .layout(Layout::top_down(Align::Min))
+            .layout(Layout::top_down(align))
             .sense(sense),
     );
     let y = if clip_height {
@@ -446,6 +456,20 @@ impl TableView {
         }
     }
 
+    /// Numbers are right-aligned, so that their digits line up; everything else is left-aligned.
+    fn cell_align(&self, key: ColumnKey) -> Align {
+        let ty = match key {
+            ColumnKey::Data(col) => self.state.columns.get(&col).and_then(|c| c.ty.as_ref()),
+            ColumnKey::Tool => None,
+        };
+        match ty {
+            Some(VariantTy::Number(_) | VariantTy::SI { .. } | VariantTy::SIRange { .. }) => {
+                Align::Max
+            }
+            _ => Align::Min,
+        }
+    }
+
     fn capabilities(&self, model: &impl TableModel) -> Capabilities {
         let caps = model.capabilities();
         if self.options.read_only {
@@ -542,7 +566,7 @@ impl TableView {
 
         // Auto-sizing changes ease in, user resizing is immediate.
         let ctx = ui.ctx().clone();
-        let frozen_widths: Vec<(ColumnKey, f32, bool)> = frozen_keys
+        let frozen_widths: Vec<(ColumnKey, f32, bool, Align)> = frozen_keys
             .iter()
             .map(|key| {
                 let w = self.state.column_widths.get(*key);
@@ -550,10 +574,10 @@ impl TableView {
                 let shown = ctx
                     .animate_value_with_time(id.with(("column_width", *key)), w.width, time)
                     .round_ui();
-                (*key, shown, w.auto)
+                (*key, shown, w.auto, self.cell_align(*key))
             })
             .collect();
-        let scroll_widths: Vec<(ColumnKey, f32, bool)> = scroll_keys
+        let scroll_widths: Vec<(ColumnKey, f32, bool, Align)> = scroll_keys
             .iter()
             .map(|key| {
                 let w = self.state.column_widths.get(*key);
@@ -561,11 +585,11 @@ impl TableView {
                 let shown = ctx
                     .animate_value_with_time(id.with(("column_width", *key)), w.width, time)
                     .round_ui();
-                (*key, shown, w.auto)
+                (*key, shown, w.auto, self.cell_align(*key))
             })
             .collect();
-        let frozen_width: f32 = frozen_widths.iter().map(|(_, w, _)| w).sum();
-        let scroll_width: f32 = scroll_widths.iter().map(|(_, w, _)| w).sum();
+        let frozen_width: f32 = frozen_widths.iter().map(|(_, w, _, _)| w).sum();
+        let scroll_width: f32 = scroll_widths.iter().map(|(_, w, _, _)| w).sum();
         let columns_width = frozen_width + scroll_width;
 
         self.handle_mouse_wheel(ui, body_height);
@@ -628,7 +652,7 @@ impl TableView {
                 let mut fx = frozen_rect.left().round_ui();
                 let frozen_slots: Vec<Slot> = frozen_widths
                     .iter()
-                    .map(|&(key, width, auto)| {
+                    .map(|&(key, width, auto, align)| {
                         let slot = Slot {
                             key,
                             pane: Pane::Frozen,
@@ -636,6 +660,7 @@ impl TableView {
                             width,
                             auto,
                             clip: frozen_clip,
+                            align,
                         };
                         fx += width;
                         slot
@@ -657,7 +682,7 @@ impl TableView {
                             );
                             let scroll_slots: Vec<Slot> = scroll_widths
                                 .iter()
-                                .map(|&(key, width, auto)| {
+                                .map(|&(key, width, auto, align)| {
                                     let slot = Slot {
                                         key,
                                         pane: Pane::Scroll,
@@ -665,6 +690,7 @@ impl TableView {
                                         width,
                                         auto,
                                         clip: scroll_clip,
+                                        align,
                                     };
                                     x += width;
                                     slot
@@ -1060,6 +1086,7 @@ impl TableView {
                 pad,
                 slot.clip,
                 slot.rect(estimate),
+                Align::Min,
                 slot.auto,
                 false,
                 id.with(("header", slot.key)),
@@ -1348,6 +1375,7 @@ impl TableView {
                         pad,
                         slot.clip,
                         slot.rect(estimate),
+                        Align::Min,
                         false,
                         true,
                         id.with(("cell", row_uid, slot.key)),
@@ -1373,6 +1401,7 @@ impl TableView {
                     pad,
                     slot.clip,
                     slot.rect(estimate),
+                    slot.align,
                     // An editor sizes itself to the available width, don't let it grow the column.
                     slot.auto && !is_editing_current_cell,
                     uniform,

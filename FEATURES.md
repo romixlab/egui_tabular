@@ -251,7 +251,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Rename column (double-click header), delete rows, insert row above/below | 📋 planned | Remove and insert exist in the model and as commands; rename and the UI come in roadmap step 5. |
 | Stick-to-bottom for live data | 🚧 partial | Always on: if the end of the table is in view, appended rows keep it there. Not configurable (`TableViewOptions::stick_to_bottom` planned). |
 | Long text ends with "…" and shows the full text on hover | 📋 planned | Text is clipped at the column edge today. [DESIGN-14](#design-14-look-and-feel). |
-| Alignment by column type (numbers right-aligned, tabular digits) | 📋 planned | Everything is left-aligned. Needs the typed column type. |
+| Alignment by column type (numbers right-aligned, tabular digits) | 🚧 partial | VIEW-22: body cells of `Number`, `SI` and `SIRange` columns (`ColumnInfo::ty`) are laid out right-aligned, also for a custom `CellUi`; everything else, headers and editors stay left. Not yet: tabular digits, centered booleans, a per-column override ([DESIGN-14](#design-14-look-and-feel)). Test: `columns::numbers_are_right_aligned`. |
 | Density (padding, row height) and grid line settings | 📋 planned | `TableStyle`, [DESIGN-14](#design-14-look-and-feel). |
 | Semantic cell colors (info/warning/error/changed) that follow the theme | ✅ done | `CellLevel`, mapped to `Visuals` colors by the view (VIEW-11). `Custom(Rgb)` doesn't pick text color by contrast yet (DESIGN-14). |
 | Selection status bar (count, sum, average) | 📋 planned | Optional footer. Count only without numeric values. |

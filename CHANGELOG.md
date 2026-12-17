@@ -10,6 +10,10 @@ All notable changes to this project are documented here. The format follows
 - `TableViewOutput::hovered_row` (VIEW-20): the row under the pointer, for views linked to the table.
 - `TableView::set_linked_hover` (VIEW-21): marks a row hovered in another view with the hover fill.
 
+### Changed
+
+- Cells of number columns (`Number`, `SI`, `SIRange`) are right-aligned, also with a custom `CellUi` (VIEW-22).
+
 ## [0.4.0] - 2026-12-15
 
 ### Added

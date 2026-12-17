@@ -190,6 +190,7 @@ pub(super) fn show_span_cells<M: TableModel, C: CellUi<M>>(
             grid.pad,
             slot.clip,
             rect,
+            slot.align,
             slot.auto,
             true,
             grid.id.with(("span", first_row, slot.key)),
