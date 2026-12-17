@@ -10,10 +10,12 @@ test *flags:
 
 test-all:
     cargo test --workspace
+    cargo test -p egui_tabular --no-default-features --test ui
 
 lint:
     cargo fmt --check
     cargo clippy --workspace --all-targets
+    cargo clippy -p egui_tabular --no-default-features --all-targets
 
 dry-publish:
     cargo publish --workspace --exclude csv_xls_import --exclude derive_row --exclude row_spans --exclude simple --exclude tests --dry-run --allow-dirty

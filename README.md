@@ -38,6 +38,9 @@ TODO: Add web demo.
 * [x] Drag&drop column reordering.
 * [x] Pinned (frozen) left columns, including the tool column, stay while the rest scrolls sideways (`TableViewConfig::pinned_columns`).
 * [x] Export to CSV.
+* [x] The row under the pointer is reported (`TableViewOutput::hovered_row`), and a row hovered in a linked view is marked (`TableView::set_linked_hover`).
+* [x] Numbers are right-aligned.
+* [x] Cargo features `file-dialogs` (rfd) and `local-time-zone` (jiff's time zone database), on by default; a viewer-only app can turn them off.
 * [x] Stick to bottom mode for viewing real time data.
 * [x] Visual state can be persisted on disk.
 * [x] Disable/enable rows and columns (disabled cells are crossed out).

@@ -335,6 +335,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Translatable UI strings | 💡 idea | "Append row (N)", paste dialog, menus are hard-coded English. A `TableStrings` struct in `TableViewOptions`. |
 | Right-to-left layout | 💡 idea | Not planned unless asked for. |
 | wasm | 🚧 partial | Builds for `wasm32-unknown-unknown` (tpm_mesh_dash's web tasks table uses it); `rfd` is a native-only dependency, so the importer's Open button and the tool column's Export CSV are left out there ([EXPORT-4](#export-4), DESIGN-7). No web demo (README TODO). |
+| Optional dependencies as Cargo features | 🚧 partial | [DESIGN-7](#design-7-optional-heavy-dependencies): `file-dialogs` (rfd) and `local-time-zone` (jiff's tz database), both default; `default-features = false` builds a viewer without them. `just test` and `just lint` also run without them. Not yet: `write_csv(impl Write)`. Test: `columns::export_csv_needs_file_dialogs`. |
 | Touch | 🐛 buggy | No drag-to-scroll ([VIEW-8](#view-8)); resize handles are thin. |
 | macOS shortcuts (Cmd) | ✅ done | Copy, paste and select all take Cmd (SEL-5 fixed: copy and paste arrive as events). |
 
@@ -649,8 +650,15 @@ salting all view ids (VIEW-3, already fixed by DESIGN-9).
 
 ### DESIGN-7: Optional heavy dependencies
 
-`rfd` (GTK/portal, file dialogs) is a hard dependency of a widget crate. Put import/export UI behind
-a feature (e.g. `file-dialogs`), and expose export as `fn write_csv(table, impl Write) -> Result`.
+A viewer-only app should not pull in what only editing and import/export use. Heavy optional parts
+sit behind default Cargo features, so such an app turns them off with `default-features = false`:
+
+- `file-dialogs`: `rfd` (GTK/portal) for the tool column's Export CSV and the importer's Open
+  button. Off, neither is offered.
+- `local-time-zone`: jiff's system time zone and tz database (bundled on Windows and the web) for
+  the "today" of relative-day date cells. Off, "today" is the UTC date.
+
+Export also gets `fn write_csv(table, impl Write) -> Result`, usable without dialogs.
 
 ### DESIGN-8: Core contract rework (`TableModel` + `CellUi`)
 
@@ -1399,7 +1407,7 @@ structurally, so patching them in the old code first would be wasted work.
    Clear (VIEW-6).
 6. 📋 **Paste/export/import:** paste via the `csv` crate (PASTE-1..4), paste fill without a dialog,
    copy raw values and copy with headers, `write_csv(model, order, impl Write) -> Result`
-   (EXPORT-1, EXPORT-3, EXPORT-4), `rfd` behind a feature (DESIGN-7), IMPORT-1..5. Independent of steps 1–5; can
+   (EXPORT-1, EXPORT-3, EXPORT-4), ~~`rfd` behind a feature (DESIGN-7)~~ done, IMPORT-1..5. Independent of steps 1–5; can
    land any time.
 7. 📋 **Look and feel and accessibility** ([DESIGN-14](#design-14-look-and-feel)): `TableStyle`,
    selection drawing (VIEW-7), contrast for `CellLevel::Custom`, truncation, alignment, header highlight,

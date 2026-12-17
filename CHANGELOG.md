@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows
 
 - `TableViewOutput::hovered_row` (VIEW-20): the row under the pointer, for views linked to the table.
 - `TableView::set_linked_hover` (VIEW-21): marks a row hovered in another view with the hover fill.
+- Default features `file-dialogs` (rfd) and `local-time-zone` (jiff tz database); a viewer turns them off (DESIGN-7).
 
 ### Changed
 
