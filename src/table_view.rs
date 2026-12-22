@@ -138,6 +138,17 @@ fn cell_child_ui(
     ui
 }
 
+/// Dots under a column name that has a description: hovering the header shows it.
+fn underline_described(ui: &Ui, name: Rect) {
+    const SPACING: f32 = 3.0;
+    const RADIUS: f32 = 0.75;
+    let y = name.bottom() - RADIUS;
+    let line = [Pos2::new(name.left(), y), Pos2::new(name.right(), y)];
+    let color = ui.visuals().text_color();
+    ui.painter()
+        .extend(Shape::dotted_line(&line, color, SPACING, RADIUS));
+}
+
 /// Makes the whole cell `rect` interactive and returns the cell's response.
 fn finish_cell(mut ui: Ui, rect: Rect) -> Response {
     ui.expand_to_include_rect(rect);
@@ -1118,11 +1129,13 @@ impl TableView {
                         let col_name = Label::new(RichText::new(col_name).strong().monospace())
                             .selectable(false)
                             .wrap_mode(TextWrapMode::Extend);
-                        ui.add(col_name)
-                            .on_hover_cursor(CursorIcon::Grab)
-                            .on_hover_ui(|ui| {
-                                Self::column_name_hover_ui(column, ui);
-                            });
+                        let name = ui.add(col_name).on_hover_cursor(CursorIcon::Grab);
+                        if column.description.is_some() {
+                            // the whole header shows the description, below
+                            underline_described(ui, name.rect);
+                        } else {
+                            name.on_hover_ui(|ui| Self::column_name_hover_ui(column, ui));
+                        }
                         if let Some(ty) = column.type_text().filter(|_| self.options.header_types) {
                             ui.add(Label::new(ty.as_ref()).wrap_mode(TextWrapMode::Extend));
                         }
@@ -1189,6 +1202,12 @@ impl TableView {
             };
             let Some(column) = self.state.columns.get(&column_uid) else {
                 continue;
+            };
+
+            let resp = if column.description.is_some() {
+                resp.on_hover_ui(|ui| Self::column_name_hover_ui(column, ui))
+            } else {
+                resp
             };
 
             // Set drag payload for column reordering.
@@ -1976,6 +1995,13 @@ impl TableView {
     }
 
     fn column_name_hover_ui(col: &ColumnInfo, ui: &mut Ui) {
+        if let Some(description) = &col.description {
+            ui.label(description);
+            if col.is_used && !col.is_required {
+                return;
+            }
+            ui.separator();
+        }
         if col.is_required {
             ui.label("Required column, synonyms:");
             for synonym_name in &col.synonyms {

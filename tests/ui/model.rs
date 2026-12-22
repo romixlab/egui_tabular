@@ -268,3 +268,34 @@ fn read_only_table_offers_no_add_row_or_create_column() {
     let t = Table::custom(no_columns, VariantCellUi);
     assert!(!t.has("Create column"));
 }
+
+/// A described column shows its description over its whole header, and dots under its name.
+#[test]
+fn a_column_description_shows_over_the_whole_header() {
+    const ABOUT: &str = "How strong the burst gets, as a share of full scale";
+    let mut model = Frames::new(vec![(1, 8), (2, 4), (3, 2)]);
+    model.columns[1] = ColumnInfo::new(col_name(1), None).description(ABOUT);
+    model.columns[2] = ColumnInfo::new(col_name(2), None).description("");
+    assert_eq!(
+        model.columns[2].description, None,
+        "an empty text describes nothing"
+    );
+    let mut t = Table::custom(model, FramesUi);
+    let name = t.node("B").rect();
+    // beside the name, still in the header cell
+    let beside = egui::pos2(name.right() + 3.0, name.center().y);
+    for at in [name.center(), beside] {
+        t.hover_at(at);
+        t.h.run_steps(60);
+        assert!(t.has(ABOUT), "no description at {at:?}");
+        t.pointer_away();
+        t.h.run_steps(60);
+        assert!(
+            !t.has(ABOUT),
+            "the description stays once the pointer left {at:?}"
+        );
+    }
+    t.hover("A");
+    t.h.run_steps(60);
+    assert!(!t.has(ABOUT), "another column's header");
+}

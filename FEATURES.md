@@ -219,6 +219,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Resizable columns | ✅ done | Drag the right edge of a column; double-click it to return to auto width. Resized widths are saved in `TableViewConfig::column_widths` (VIEW-12); a saved width removed by the app returns the column to auto width. |
 | Auto-sized columns | ✅ done | Grow to fit the widest header/cell seen, up to 400 px; never shrink on their own. Double-click on the edge re-fits to the header and visible rows (may shrink). Width changes are eased. |
 | Column header: name, type, hover info (required/synonyms/used) | ✅ done | `TableViewOptions::header_types: false` hides the type line (read-only views). |
+| Column description over the header | ✅ done | VIEW-23: `ColumnInfo::description` (builder `.description(text)`) is a tooltip of the whole header cell; dots under the name mark a column that has one. Without it the name keeps its hover info. Test: `model::a_column_description_shows_over_the_whole_header`. |
 | Column header context menu | 🚧 partial | "Sort ascending/descending", "Clear sort" (SORT-2; disabled with a hover reason on unsortable columns), "Hide" (VIEW-14), "Skip" and "Add column" work (offered per capabilities). |
 | Sort control in column headers | ✅ done | SORT-2: arrows at the right edge of sortable headers (dim up/down pair when unsorted), click cycles ascending → descending → off, Shift+click adds a key, key numbers when sorting by several columns. Under `SortPolicy::OnDemand` a stale order shows the control in the warning color and a click re-sorts. Tunables in `TableViewOptions::sort_indicator` (`SortIndicatorOptions`). AccessKit button "Sort by NAME". Pixel snapshot `sorting::sort_controls_snapshot`. |
 | Column drag & drop reorder | 🐛 buggy | Swaps instead of moves; selection and order persistence broken ([DND-*](#column-drag--drop)). Reports `TableEvent::ColumnsReordered`. |
@@ -749,6 +750,8 @@ pub struct ColumnInfo {
     pub ty: Option<VariantTy>,
     /// Shown in the header; defaults to `ty`'s name. Free text, e.g. "u8 (CAN DLC)".
     pub type_label: Option<String>,
+    /// Tooltip over the header.
+    pub description: Option<String>,
     pub is_sortable: bool,
     pub is_required: bool,
     pub is_used: bool,

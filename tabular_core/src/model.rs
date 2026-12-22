@@ -86,6 +86,9 @@ pub struct ColumnInfo {
     pub ty: Option<VariantTy>,
     /// Shown in the header instead of `ty`, e.g. "u8 (CAN DLC)".
     pub type_label: Option<String>,
+    /// What the column holds, in words: a tooltip over its header, whose name is then underlined
+    /// with dots.
+    pub description: Option<String>,
     /// Offer sorting by this column (true by default). The view sorts by `TableModel::get`
     /// values or the cell UI's `compare`; turn it off for columns with neither.
     pub is_sortable: bool,
@@ -101,6 +104,7 @@ impl ColumnInfo {
             synonyms: vec![],
             ty,
             type_label: None,
+            description: None,
             is_sortable: true,
             is_required: false,
             is_used: true,
@@ -115,6 +119,12 @@ impl ColumnInfo {
 
     pub fn type_label(mut self, label: impl Into<String>) -> Self {
         self.type_label = Some(label.into());
+        self
+    }
+
+    /// Says what the column holds; an empty text leaves it without a description.
+    pub fn description(mut self, description: impl Into<String>) -> Self {
+        self.description = Some(description.into()).filter(|d| !d.is_empty());
         self
     }
 
