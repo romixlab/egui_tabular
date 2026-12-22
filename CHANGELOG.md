@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-22
+
 ### Added
 
 - `ColumnInfo::description` (VIEW-23): a tooltip over the whole column header; dots under the name mark a described column.

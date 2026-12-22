@@ -10,7 +10,7 @@ description = "Customizable egui table viewer and editor"
 [workspace]
 members = ["demos/*", "tabular_core", "tabular_derive", "tests"]
 [workspace.package]
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 repository = "https://github.com/romixlab/egui_tabular"
 license = "MIT OR Apache-2.0"
@@ -19,12 +19,12 @@ authors = ["Roman Isaikin <romix.lab@gmail.com>"]
 [workspace.dependencies]
 eframe = { version = "0.36", features = ["serde", "persistence"] }
 egui = { version = "0.36" }
-egui_tabular = { path = ".", version = "0.5" }
+egui_tabular = { path = ".", version = "0.6" }
 # Not on crates.io yet: by git at its tag. Its own git dependency on si_dynamic needs no [patch] here or in a consumer.
 rvariant = { git = "https://github.com/romixlab/rvariant", tag = "v0.6.1", version = "0.6.1", default-features = false, features = ["serde"] }
 strum = { version = "0.28", features = ["derive"] }
-tabular_core = { version = "0.5", path = "./tabular_core" }
-tabular_derive = { version = "0.5", path = "./tabular_derive" }
+tabular_core = { version = "0.6", path = "./tabular_core" }
+tabular_derive = { version = "0.6", path = "./tabular_derive" }
 
 [features]
 default = ["file-dialogs", "local-time-zone"]
