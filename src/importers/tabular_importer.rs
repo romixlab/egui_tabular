@@ -19,21 +19,11 @@ pub struct TabularImporter {
 }
 
 // #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct TabularImporterConfig {
     pub view_config: TableViewConfig,
     pub importer_config: CsvImporterConfig,
     picked_file: Option<PathBuf>,
-}
-
-impl Default for TabularImporterConfig {
-    fn default() -> Self {
-        TabularImporterConfig {
-            view_config: Default::default(),
-            importer_config: Default::default(),
-            picked_file: None,
-        }
-    }
 }
 
 impl TabularImporter {
@@ -75,12 +65,12 @@ impl TabularImporter {
             // no file dialog without the `file-dialogs` feature or on wasm (EXPORT-4): a path comes
             // through `config.picked_file` there
             #[cfg(all(feature = "file-dialogs", not(target_arch = "wasm32")))]
-            if ui.button("Open").clicked() {
-                if let Some(path) = rfd::FileDialog::new().pick_file() {
-                    config.picked_file = Some(path.clone());
+            if ui.button("Open").clicked()
+                && let Some(path) = rfd::FileDialog::new().pick_file()
+            {
+                config.picked_file = Some(path.clone());
 
-                    self.reload(config);
-                }
+                self.reload(config);
             }
             if ui
                 .add_enabled(config.picked_file.is_some(), Button::new("Reload"))
@@ -199,6 +189,6 @@ impl TabularImporterConfig {
     }
 
     pub fn picked_file_ref(&self) -> Option<&Path> {
-        self.picked_file.as_ref().map(|p| p.as_path())
+        self.picked_file.as_deref()
     }
 }

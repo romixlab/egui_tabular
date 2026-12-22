@@ -168,7 +168,7 @@ impl CsvImporter {
                         _ => {}
                     }
                 }
-                counts.sort_by(|a, b| a.0.cmp(&b.0));
+                counts.sort_by_key(|a| a.0);
                 // debug!("{counts:?}");
                 counts[2].1
             }
@@ -201,8 +201,8 @@ impl CsvImporter {
 
         // Put all additional columns to the right of required ones
         for (csv_idx, column) in csv_columns.iter().enumerate() {
-            if !csv_to_col_uid.contains_key(&csv_idx) {
-                csv_to_col_uid.insert(csv_idx, next_absent_col_uid);
+            if let std::collections::hash_map::Entry::Vacant(e) = csv_to_col_uid.entry(csv_idx) {
+                e.insert(next_absent_col_uid);
                 backend.insert_column(
                     Some(next_absent_col_uid),
                     ColumnDef::new(*column, VariantTy::Str).used(false),

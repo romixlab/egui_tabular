@@ -262,9 +262,9 @@ impl SelectedRange {
 
     pub fn move_left(&mut self, expand: bool) {
         if self.col_start > 0 {
-            self.col_start = self.col_start - 1;
+            self.col_start -= 1;
             if !expand {
-                self.col_end = self.col_end - 1;
+                self.col_end -= 1;
             }
             self.set_editing(None);
         }
@@ -282,9 +282,9 @@ impl SelectedRange {
 
     pub fn move_up(&mut self, expand: bool) {
         if self.row_start > 0 {
-            self.row_start = self.row_start - 1;
+            self.row_start -= 1;
             if !expand {
-                self.row_end = self.row_end - 1;
+                self.row_end -= 1;
             }
             self.set_editing(None);
         }
@@ -294,7 +294,7 @@ impl SelectedRange {
         if self.row_end < row_count - 1 {
             self.row_end += 1;
             if !expand {
-                self.row_start = self.row_start + 1;
+                self.row_start += 1;
             }
             self.set_editing(None);
         }

@@ -32,10 +32,10 @@ pub fn detect_encoding<R: Read + Seek>(
         }
         read += n;
         detector.feed(&buf[..n], false); // TODO: correctly pass last=true?
-        if let Some(max) = max_bytes {
-            if read >= max {
-                break;
-            }
+        if let Some(max) = max_bytes
+            && read >= max
+        {
+            break;
         }
     }
 
