@@ -59,7 +59,7 @@ nor a consumer needs a `[patch]`. Publishing waits for both on crates.io.
 
 ```sh
 cargo build --workspace
-cargo test --workspace
+just test                      # nextest, then the doctests
 cargo clippy --workspace
 cargo test --test ui           # headless UI tests (~0.1 s, no GPU or display)
 cargo test --test ui -- --ignored   # known-bug repros; all of them must fail

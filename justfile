@@ -14,9 +14,13 @@ default:
 test *flags:
     {{ if flags == "--changed" { "changedtests run" } else { just_executable() + " test-all " + flags } }}
 
+# nextest runs each test in a process of its own: GUI harnesses on parallel threads crash the Vulkan loader. It runs
+# no doctests, so cargo test does
+# Run every test in the workspace, the UI tests also without the default features
 test-all:
-    cargo test --workspace
-    cargo test -p egui_tabular --no-default-features --test ui
+    cargo nextest run --workspace --no-fail-fast
+    cargo nextest run -p egui_tabular --no-default-features --test ui --no-fail-fast
+    cargo test --workspace --doc
 
 lint:
     cargo fmt --check
