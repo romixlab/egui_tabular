@@ -26,22 +26,25 @@ pub(super) fn tool_column_row_menu_ui<M: TableModel>(
     }
 }
 
-/// Shown when right-clicked on tool column header (table icon). `export_csv` offers "Export CSV",
-/// which only reports [`TableEvent::ExportCsvRequested`].
+/// "Export CSV" of the tool column header's menu: it only reports
+/// [`TableEvent::ExportCsvRequested`].
+pub(super) fn export_csv_ui(ui: &mut Ui, events: &mut Vec<TableEvent>) {
+    if ui.button("Export CSV").clicked() {
+        events.push(TableEvent::ExportCsvRequested);
+        ui.close_kind(UiKind::Menu);
+    }
+}
+
+/// Shown when right-clicked on tool column header (table icon).
 pub(super) fn tool_column_header_menu_ui(
     ui: &mut Ui,
     caps: Capabilities,
-    export_csv: bool,
     all_columns: &[ColumnUid],
     infos: &HashMap<ColumnUid, ColumnInfo>,
     hidden_columns: &mut BTreeSet<ColumnUid>,
     events: &mut Vec<TableEvent>,
     commands: &mut Vec<TableCommand>,
 ) {
-    if export_csv && ui.button("Export CSV").clicked() {
-        events.push(TableEvent::ExportCsvRequested);
-        ui.close_kind(UiKind::Menu);
-    }
     append_row(ui, caps, commands);
     column_chooser(ui, all_columns, infos, hidden_columns, events);
     if caps.clear {

@@ -1223,10 +1223,12 @@ impl TableView {
                     let all_columns = self.all_columns_ordered(config);
                     let export_csv = self.options.export_csv;
                     resp.context_menu(|ui| {
+                        if export_csv {
+                            tool_column::export_csv_ui(ui, &mut self.state.events);
+                        }
                         tool_column::tool_column_header_menu_ui(
                             ui,
                             caps,
-                            export_csv,
                             &all_columns,
                             &self.state.columns,
                             &mut config.hidden_columns,
