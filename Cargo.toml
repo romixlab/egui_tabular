@@ -28,8 +28,8 @@ tabular_derive = { version = "0.6", path = "./tabular_derive" }
 
 [features]
 default = ["file-dialogs", "local-time-zone"]
-# Native file dialogs (rfd): the tool column's Export CSV and the importer's Open button. Never on
-# wasm, which has no blocking dialog (EXPORT-4).
+# Native file dialogs (rfd): the importer's Open button. Never on wasm, which has no blocking
+# dialog (EXPORT-4).
 file-dialogs = ["dep:rfd"]
 # "Today" of relative-day date cells in the local time zone, from the system's time zone database
 # (bundled on Windows and the web). Without it, "today" is the UTC date.

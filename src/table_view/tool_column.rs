@@ -26,21 +26,20 @@ pub(super) fn tool_column_row_menu_ui<M: TableModel>(
     }
 }
 
-/// Shown when right-clicked on tool column header (table icon). Returns true if "Export CSV"
-/// was clicked. Without a save dialog (the `file-dialogs` feature off, or on wasm: EXPORT-4) there
-/// is no "Export CSV" either.
+/// Shown when right-clicked on tool column header (table icon). `export_csv` offers "Export CSV",
+/// which only reports [`TableEvent::ExportCsvRequested`].
 pub(super) fn tool_column_header_menu_ui(
     ui: &mut Ui,
     caps: Capabilities,
+    export_csv: bool,
     all_columns: &[ColumnUid],
     infos: &HashMap<ColumnUid, ColumnInfo>,
     hidden_columns: &mut BTreeSet<ColumnUid>,
     events: &mut Vec<TableEvent>,
     commands: &mut Vec<TableCommand>,
-) -> bool {
-    let export = cfg!(all(feature = "file-dialogs", not(target_arch = "wasm32")))
-        && ui.button("Export CSV").clicked();
-    if export {
+) {
+    if export_csv && ui.button("Export CSV").clicked() {
+        events.push(TableEvent::ExportCsvRequested);
         ui.close_kind(UiKind::Menu);
     }
     append_row(ui, caps, commands);
@@ -52,7 +51,6 @@ pub(super) fn tool_column_header_menu_ui(
             commands.push(TableCommand::Clear);
         }
     }
-    export
 }
 
 fn append_row(ui: &mut Ui, caps: Capabilities, commands: &mut Vec<TableCommand>) {

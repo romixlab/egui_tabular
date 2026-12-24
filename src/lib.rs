@@ -1,6 +1,7 @@
 pub mod backends;
 pub mod cell_ui;
 pub mod commands;
+pub mod export;
 pub mod importers;
 pub mod row_order;
 mod strftime;
@@ -13,6 +14,7 @@ pub use importers::tabular_importer::TabularImporter;
 pub use backends::variant::{ColumnDef, VariantTable};
 pub use cell_ui::{CellFormats, CellUi, EditorResponse, FormattedCellUi, RowCells, VariantCellUi};
 pub use commands::TableCommand;
+pub use export::{ExportError, write_csv};
 pub use row_order::{ColumnFilter, RowFilter, RowOrderOptions, SortPolicy, click_sort};
 pub use table_view::{
     SortIndicatorOptions, TableEvent, TableView, TableViewConfig, TableViewOptions, TableViewOutput,

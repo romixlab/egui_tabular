@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ExportError`, `write_csv`, `TableView::{write_csv, save_csv}`; `save_csv` writes beside the file and renames over it.
+
+### Changed
+
+- **Breaking:** "Export CSV" needs `TableViewOptions::export_csv` and reports `TableEvent::ExportCsvRequested`; the app asks for the path (EXPORT-4).
+
+### Fixed
+
+- A failed export returns an error and shows it, instead of panicking (EXPORT-1).
+- Export leaves skipped columns out (EXPORT-3).
+
 ## [0.6.0] - 2026-12-22
 
 ### Added

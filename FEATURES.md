@@ -129,7 +129,8 @@ The view must degrade per column, never panic or show broken UI. Features that n
 | `src/commands.rs` | `TableCommand` (view-originated changes) and `apply`, which returns the inverse. Unit-tested. |
 | `src/backends/variant.rs` | `VariantTable`: in-memory `HashMap<CellCoord, Variant>` model, `ColumnDef`. |
 | `src/importers/` | `TabularImporter` (file picker + CSV options UI), `CsvImporter`, `RequiredColumns` (name/synonym mapping). |
-| `src/util.rs` | `base_26` column names, encoding detection, cell text for copy/export, CSV export. |
+| `src/util.rs` | `base_26` column names, encoding detection, cell text for copy/export. |
+| `src/export.rs` | CSV export: `write_csv`, `TableView::{write_csv, save_csv}`, `ExportError`. |
 | `demos/simple`, `demos/derive_row`, `demos/csv_xls_import`, `demos/row_spans` | Example apps. `row_spans`: a day's schedule with bookings spanning time slots. |
 | `tests/ui/` | Integration test target `ui` of the root crate: headless UI tests (egui_kittest): selection, editing, keyboard, column drag & resize, paste, model contract (custom models, row builder, events). `fixture.rs` holds the harness helpers, generic over model and cell UI. Known bugs have `#[ignore = "<ID>: ..."]` repro tests. See AGENTS.md, "UI tests". |
 | `tests/Cargo.toml`, `tests/src/` | Workspace package `tests`: derive macro tests (values, format, tuple structs, visibility). |
@@ -152,7 +153,7 @@ selection, the edit buffer, and paste state. It changes the model only through q
 | `get` / `set` cells as `Variant` | ✅ done | Both optional. Copy and export fall back to `CellUi::text` without `get`. |
 | Create row (append or at a position) / create column | ✅ done | `RowPosition`. `VariantTable` names new columns `A`, `B`, ... via `base_26`. |
 | Remove rows / remove columns | 🚧 partial | Model methods, capabilities and commands exist (used as undo inverses); no UI yet (roadmap step 5). |
-| Row / column skipping (strike-through, excluded from export) | 🐛 buggy | Skipped columns are still exported ([EXPORT-3](#export-3)). |
+| Row / column skipping (strike-through, excluded from export) | ✅ done | |
 | Cell metadata: semantic level (background), corner triangle, multiple tooltips, wrap mode | ✅ done | `TableModel::metadata`, drawn by the view; `CellLevel::{Info, Warning, Error, Changed, Custom}` map to theme colors. `VariantTable::set_metadata(coord, meta, merge)`. |
 | Change notification by revision counters (`Revision`) | ✅ done | Never consumed: any number of views and app code compare with their own last-seen copy. Replaced the flag system (FLAGS-1..5). |
 | Capabilities (`Capabilities`) | ✅ done | The view only offers what the model allows; `TableViewOptions::read_only` on top. |
@@ -224,7 +225,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Sort control in column headers | ✅ done | SORT-2: arrows at the right edge of sortable headers (dim up/down pair when unsorted), click cycles ascending → descending → off, Shift+click adds a key, key numbers when sorting by several columns. Under `SortPolicy::OnDemand` a stale order shows the control in the warning color and a click re-sorts. Tunables in `TableViewOptions::sort_indicator` (`SortIndicatorOptions`). AccessKit button "Sort by NAME". Pixel snapshot `sorting::sort_controls_snapshot`. |
 | Column drag & drop reorder | 🐛 buggy | Swaps instead of moves; selection and order persistence broken ([DND-*](#column-drag--drop)). Reports `TableEvent::ColumnsReordered`. |
 | Tool column (row numbers, row context menu: append, skip) | ✅ done | `TableViewOptions::tool_column` hides it. |
-| Tool column header menu: Export CSV, Append row, Clear | 🐛 buggy | "Clear" has no confirmation ([VIEW-6](#view-6)). |
+| Tool column header menu: Export CSV, Append row, Clear | 🐛 buggy | "Export CSV" is offered with `TableViewOptions::export_csv`. "Clear" has no confirmation ([VIEW-6](#view-6)). |
 | "No columns" state with "Create column" button | ✅ done | Offered only if the model can create columns. |
 | Multiple tables in one parent `Ui` | ✅ done | All view ids derive from `TableViewOptions::id_salt` (salted with the parent `Ui`'s id). |
 | Several views over one model | ✅ done | Each view tracks the model's `Revision` itself (FLAGS-1). Tested. |
@@ -313,7 +314,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Ragged CSV (rows wider than header) | 🐛 buggy | Extra cells land in wrong columns ([IMPORT-3](#import-3)). |
 | Preview mode (`set_max_lines`) | ✅ done | |
 | XLS/XLSX import | 📋 planned | Demo is named `csv_xls_import` but only CSV exists. |
-| Export CSV | 🐛 buggy | See [EXPORT-*](#export). |
+| Export CSV | ✅ done | `src/export.rs`: the app asks for the path; typed `ExportError`, shown by the view. |
 | Export XLS/XLSX | 💡 idea | |
 
 ### Derive macro (`#[derive(TabularRow)]`)
@@ -335,7 +336,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 | Keyboard-only operation (no mouse needed) | 🚧 partial | Needs focus-based input (SEL-4) and keyboard access to menus (Shift+F10 / Menu key). |
 | Translatable UI strings | 💡 idea | "Append row (N)", paste dialog, menus are hard-coded English. A `TableStrings` struct in `TableViewOptions`. |
 | Right-to-left layout | 💡 idea | Not planned unless asked for. |
-| wasm | 🚧 partial | Builds for `wasm32-unknown-unknown` (tpm_mesh_dash's web tasks table uses it); `rfd` is a native-only dependency, so the importer's Open button and the tool column's Export CSV are left out there ([EXPORT-4](#export-4), DESIGN-7). No web demo (README TODO). |
+| wasm | 🚧 partial | Builds for `wasm32-unknown-unknown` (tpm_mesh_dash's web tasks table uses it); `rfd` is a native-only dependency, so the importer's Open button is left out there ([EXPORT-4](#export-4), DESIGN-7); `TableView::save_csv` is native only, `write_csv` works. No web demo (README TODO). |
 | Optional dependencies as Cargo features | 🚧 partial | [DESIGN-7](#design-7-optional-heavy-dependencies): `file-dialogs` (rfd) and `local-time-zone` (jiff's tz database), both default; `default-features = false` builds a viewer without them. `just test` and `just lint` also run without them. Not yet: `write_csv(impl Write)`. Test: `columns::export_csv_needs_file_dialogs`. |
 | Touch | 🐛 buggy | No drag-to-scroll ([VIEW-8](#view-8)); resize handles are thin. |
 | macOS shortcuts (Cmd) | ✅ done | Copy, paste and select all take Cmd (SEL-5 fixed: copy and paste arrive as events). |
@@ -535,18 +536,10 @@ the bugs it caused (EDIT-1, EDIT-2, EDIT-4) are gone. The rest is the edit lifec
 
 ### Export
 
-#### EXPORT-1
-**Panics on write errors.** — *crash*
-- `write_record(..).unwrap()` (`util.rs:59`, `:69`). File-create errors are silently ignored. Should return/report an error.
-
-#### EXPORT-3
-**Exports skipped columns.** — *minor*
-- Only skipped rows are filtered (`un_skipped_rows`).
-
 #### EXPORT-4
 **Blocking file dialog in the UI path.** — *minor*
-- `rfd::FileDialog::save_file()` blocks the frame and doesn't work on wasm.
-- On wasm the crate now builds without `rfd` (native-only dependency): no Export CSV and no importer Open button there until a non-blocking save/pick (a browser download, an `<input type=file>`) replaces it.
+- Export is done: the view opens no dialog (see "Fixed issues").
+- Still open: the importer's Open button calls `rfd::FileDialog::pick_file()`, which blocks the frame. On wasm it is left out until a non-blocking pick (an `<input type=file>`) replaces it.
 
 ### Documentation
 
@@ -654,12 +647,11 @@ salting all view ids (VIEW-3, already fixed by DESIGN-9).
 A viewer-only app should not pull in what only editing and import/export use. Heavy optional parts
 sit behind default Cargo features, so such an app turns them off with `default-features = false`:
 
-- `file-dialogs`: `rfd` (GTK/portal) for the tool column's Export CSV and the importer's Open
-  button. Off, neither is offered.
+- `file-dialogs`: `rfd` (GTK/portal) for the importer's Open button. Off, it is not offered.
 - `local-time-zone`: jiff's system time zone and tz database (bundled on Windows and the web) for
   the "today" of relative-day date cells. Off, "today" is the UTC date.
 
-Export also gets `fn write_csv(table, impl Write) -> Result`, usable without dialogs.
+Export needs no dialog: `write_csv(model, cell_ui, cols, impl Write)` and `TableView::{write_csv, save_csv}` (`src/export.rs`).
 
 ### DESIGN-8: Core contract rework (`TableModel` + `CellUi`)
 
@@ -1410,7 +1402,7 @@ structurally, so patching them in the old code first would be wasted work.
    Clear (VIEW-6).
 6. 📋 **Paste/export/import:** paste via the `csv` crate (PASTE-1..4), paste fill without a dialog,
    copy raw values and copy with headers, `write_csv(model, order, impl Write) -> Result`
-   (EXPORT-1, EXPORT-3, EXPORT-4), ~~`rfd` behind a feature (DESIGN-7)~~ done, IMPORT-1..5. Independent of steps 1–5; can
+   (~~EXPORT-1, EXPORT-3~~ done, EXPORT-4 importer only), ~~`rfd` behind a feature (DESIGN-7)~~ done, IMPORT-1..5. Independent of steps 1–5; can
    land any time.
 7. 📋 **Look and feel and accessibility** ([DESIGN-14](#design-14-look-and-feel)): `TableStyle`,
    selection drawing (VIEW-7), contrast for `CellLevel::Custom`, truncation, alignment, header highlight,
@@ -1463,6 +1455,8 @@ Move entries here when fixed (keep the ID, add the commit hash and a one-line no
 | BACKEND-1 | `80bd7d2` | `VariantTable::set_read_only` sets the capabilities. Test: `editing::read_only_table_does_not_edit`. |
 | BACKEND-2 | `80bd7d2` | `col_uid` removed from the model. (DESIGN-8) |
 | EXPORT-2 | `80bd7d2` | Export uses the view's column order. |
+| EXPORT-1 | this branch | Export returns `ExportError` with its cause, also when the file can't be created, and the view shows it; it no longer panics. `save_csv` writes beside the target and renames. Tests: `export`. |
+| EXPORT-3 | this branch | Skipped columns are left out, as skipped rows are. Test: `export::a_skipped_column_is_left_out`. |
 | DERIVE-1 | `80bd7d2` | The `#[format]` string literal is used as is; anything else is a compile error. Test: `tests` package. |
 | DERIVE-2 | `80bd7d2` | `<Row>Table` has the row struct's visibility. |
 | DERIVE-3 | `80bd7d2` | The generated code has no egui. |

@@ -96,16 +96,6 @@ fn column_chooser_shows_hidden_columns_again() {
     assert_eq!(t.header_order(), ["B", "C"]);
 }
 
-/// The tool column's menu offers "Export CSV" only with a save dialog: the `file-dialogs`
-/// feature (`just test` runs this test with and without it).
-#[test]
-fn export_csv_needs_file_dialogs() {
-    let mut t = Table::grid(2, 1);
-    t.right_click_tool_header();
-    assert!(t.has("Columns ⏵"), "the menu is open");
-    assert_eq!(t.has("Export CSV"), cfg!(feature = "file-dialogs"));
-}
-
 #[test]
 fn pin_in_header_menu_pins_the_column() {
     let mut t = Table::grid(3, 1);

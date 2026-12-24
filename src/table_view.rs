@@ -8,6 +8,7 @@ mod tool_column;
 
 use crate::cell_ui::{CellSlot, CellUi, RowCells};
 use crate::commands::TableCommand;
+use crate::export::ExportError;
 use crate::row_order::{self, RowOrderOptions, SortPolicy};
 use crate::table_view::layout::{ColumnKey, MAX_AUTO_COLUMN_WIDTH};
 use crate::table_view::state::{EditBuffer, OrderInputs, SelectedRange};
@@ -191,6 +192,10 @@ pub struct TableViewOptions {
     /// a double-click still double-clicks it. Drag-selecting cells (planned) then starts only
     /// outside the text. Default: false.
     pub selectable_text: bool,
+    /// Offer "Export CSV" in the tool column's header menu. A click reports
+    /// [`TableEvent::ExportCsvRequested`]; an app that turns this on handles it, see
+    /// [`export`](crate::export). Default: false.
+    pub export_csv: bool,
 }
 
 /// The sort control at the right edge of sortable column headers (SORT-2): click sorts by the
@@ -232,6 +237,7 @@ impl Default for TableViewOptions {
             sort_indicator: SortIndicatorOptions::default(),
             header_types: true,
             selectable_text: false,
+            export_csv: false,
         }
     }
 }
@@ -280,6 +286,9 @@ pub enum TableEvent {
     /// sort, filter): persist it now if you persist on change.
     ConfigChanged,
     RowsCreated(Vec<RowUid>),
+    /// The user chose "Export CSV" ([`TableViewOptions::export_csv`]): ask for a place and call
+    /// [`TableView::save_csv`] or [`TableView::write_csv`].
+    ExportCsvRequested,
     /// Feedback for the user, e.g. for a toast or a status line.
     Message {
         level: CellLevel,
@@ -406,6 +415,7 @@ impl TableView {
         let response = self.show_table(ui, id, caps, model, cell_ui, config);
         self.apply_commands(model, cell_ui, config);
         self.state.end_stale_edit();
+        self.show_export_error(ui, id);
 
         if self.selection_identity() != prev_selection {
             let rows = self
@@ -425,6 +435,30 @@ impl TableView {
             response,
             events: std::mem::take(&mut self.state.events),
             hovered_row: self.state.hovered_row,
+        }
+    }
+
+    /// Keeps the error of an export to show it, and hands the result back.
+    pub(crate) fn report_export(
+        &mut self,
+        result: Result<(), ExportError>,
+    ) -> Result<(), ExportError> {
+        self.state.export_error = result.as_ref().err().map(ExportError::to_string);
+        result
+    }
+
+    /// The last export's error, until it is closed.
+    fn show_export_error(&mut self, ui: &Ui, id: Id) {
+        let Some(text) = &self.state.export_error else {
+            return;
+        };
+        let modal = egui::Modal::new(id.with("export_error")).show(ui.ctx(), |ui| {
+            ui.colored_label(ui.visuals().error_fg_color, "Export failed");
+            ui.label(text);
+            ui.button("Close").clicked()
+        });
+        if modal.inner || modal.should_close() {
+            self.state.export_error = None;
         }
     }
 
@@ -747,7 +781,6 @@ impl TableView {
                                 ui,
                                 &grid,
                                 top,
-                                &columns,
                                 &mut move_columns,
                             );
                             let bottom = self.show_body(
@@ -1069,7 +1102,6 @@ impl TableView {
         ui: &mut Ui,
         grid: &Grid,
         top: f32,
-        columns: &[ColumnUid],
         move_columns: &mut Option<(ColumnUid, ColumnUid)>,
     ) -> f32 {
         let Grid {
@@ -1176,12 +1208,13 @@ impl TableView {
             let resp = finish_cell(cell, slot.rect(y_range));
             let column_uid = match slot.key {
                 ColumnKey::Tool => {
-                    let mut export = false;
                     let all_columns = self.all_columns_ordered(config);
+                    let export_csv = self.options.export_csv;
                     resp.context_menu(|ui| {
-                        export = tool_column::tool_column_header_menu_ui(
+                        tool_column::tool_column_header_menu_ui(
                             ui,
                             caps,
+                            export_csv,
                             &all_columns,
                             &self.state.columns,
                             &mut config.hidden_columns,
@@ -1189,12 +1222,6 @@ impl TableView {
                             &mut self.state.commands,
                         );
                     });
-                    if export {
-                        #[cfg(all(feature = "file-dialogs", not(target_arch = "wasm32")))]
-                        crate::util::export_csv(model, cell_ui, columns);
-                        #[cfg(not(all(feature = "file-dialogs", not(target_arch = "wasm32"))))]
-                        let _ = columns; // the export's only use of them; never asked without dialogs
-                    }
                     resp.on_hover_text("Tool column, right click for actions");
                     continue;
                 }

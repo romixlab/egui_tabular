@@ -49,6 +49,8 @@ pub(super) struct State {
     /// Changes to apply to the model, outside of rendering.
     pub(super) commands: Vec<TableCommand>,
     pub(super) events: Vec<TableEvent>,
+    /// Why the last export failed, shown until closed.
+    pub(super) export_error: Option<String>,
 
     pub(crate) pasting_block_width: usize,
     pub(crate) pasting_block_with_holes: bool,
@@ -84,6 +86,7 @@ impl Default for State {
             revision: None,
             commands: vec![],
             events: vec![],
+            export_error: None,
             pasting_block_width: 0,
             pasting_block_with_holes: false,
             about_to_paste_rows: vec![],

@@ -71,22 +71,3 @@ pub(crate) fn row_texts<M: TableModel, C: CellUi<M>>(
         })
         .collect()
 }
-
-#[cfg(all(feature = "file-dialogs", not(target_arch = "wasm32")))]
-pub(crate) fn export_csv<M: TableModel, C: CellUi<M>>(model: &M, cell_ui: &C, cols: &[ColumnUid]) {
-    let Some(path) = rfd::FileDialog::new().save_file() else {
-        return;
-    };
-    let Ok(mut file) = std::fs::File::create(path) else {
-        return;
-    };
-    let column_names = cols
-        .iter()
-        .map(|col| model.column(*col).map(|c| c.name.as_str()).unwrap_or(""));
-    let mut wtr = csv::Writer::from_writer(&mut file);
-    wtr.write_record(column_names).unwrap();
-    for row_uid in model.un_skipped_rows() {
-        wtr.write_record(row_texts(model, cell_ui, row_uid, cols))
-            .unwrap();
-    }
-}

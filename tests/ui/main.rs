@@ -7,6 +7,7 @@
 mod columns;
 mod dates;
 mod editing;
+mod export;
 mod fixture;
 mod formats;
 mod hover;
