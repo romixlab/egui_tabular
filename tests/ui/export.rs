@@ -110,3 +110,23 @@ fn a_saved_file_replaces_the_old_one_and_leaves_no_part() {
     assert_eq!(std::fs::read_dir(&dir).expect("the folder").count(), 1);
     std::fs::remove_dir_all(&dir).expect("removed");
 }
+
+#[test]
+fn a_pinned_column_is_written_first_as_it_is_shown() {
+    let mut t = Table::grid(3, 1);
+    t.right_click("C");
+    t.click("Pin");
+    assert_eq!(written(&mut t), "C,A,B\nC1,A1,B1\n");
+}
+
+#[test]
+fn a_failed_export_asks_for_a_frame_to_show_it() {
+    let mut t = Table::grid(1, 1);
+    t.h.run();
+    assert!(!t.h.ctx.has_requested_repaint());
+    let app = t.h.state_mut();
+    app.view
+        .write_csv(&app.table, &app.cell_ui, Full)
+        .expect_err("the writer fails");
+    assert!(t.h.ctx.has_requested_repaint());
+}

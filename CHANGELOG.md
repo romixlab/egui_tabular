@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows
 
 - A failed export returns an error and shows it, instead of panicking (EXPORT-1).
 - Export leaves skipped columns out (EXPORT-3).
+- `TableView::visible_columns` and the CSV export give pinned columns first, as they are shown.
+- A failed export asks for a frame, so its error shows at once also when the app exports outside one.
 
 ## [0.6.0] - 2026-12-22
 

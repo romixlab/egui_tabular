@@ -330,9 +330,9 @@ impl TableView {
         self.state.rows.rows()
     }
 
-    /// Shown columns in display order, as of the last [`show`](Self::show).
+    /// Shown columns in display order, the pinned ones first, as of the last [`show`](Self::show).
     pub fn visible_columns(&self) -> &[ColumnUid] {
-        &self.state.columns_ordered
+        &self.state.columns_shown
     }
 
     /// `(shown, total)` row counts, e.g. for "1 234 of 10 000 rows".
@@ -409,6 +409,7 @@ impl TableView {
         let id = ui.make_persistent_id(self.options.id_salt);
         let caps = self.capabilities(model);
         self.state.hovered_row = None;
+        self.state.ctx = Some(ui.ctx().clone());
         self.sync_model(model, cell_ui, config);
         self.handle_requests();
         let prev_selection = self.selection_identity();
@@ -444,6 +445,12 @@ impl TableView {
         result: Result<(), ExportError>,
     ) -> Result<(), ExportError> {
         self.state.export_error = result.as_ref().err().map(ExportError::to_string);
+        // an app may export outside a frame, after its file dialog: the error is not to wait for the next input
+        if self.state.export_error.is_some()
+            && let Some(ctx) = &self.state.ctx
+        {
+            ctx.request_repaint();
+        }
         result
     }
 
@@ -541,6 +548,7 @@ impl TableView {
         }
 
         if self.state.columns_ordered.is_empty() {
+            self.state.columns_shown.clear();
             if caps.create_columns && ui.button("Create column").clicked() {
                 self.state.commands.push(TableCommand::CreateColumn);
             }
@@ -560,6 +568,10 @@ impl TableView {
 
         let columns = core::mem::take(&mut self.state.columns_ordered);
         let (pinned_cols, scroll_cols) = self.split_pinned_columns(&columns, config);
+        self.state.columns_shown.clear();
+        self.state
+            .columns_shown
+            .extend(pinned_cols.iter().chain(&scroll_cols));
         let frozen_keys: Vec<ColumnKey> = self
             .options
             .tool_column

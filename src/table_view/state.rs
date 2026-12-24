@@ -17,6 +17,10 @@ pub(super) struct State {
     /// Shown columns in visual order: `TableViewConfig::column_order` applied to the model's
     /// columns, without hidden ones.
     pub(super) columns_ordered: Vec<ColumnUid>,
+    /// The same as the last frame drew them: the pinned ones first.
+    pub(super) columns_shown: Vec<ColumnUid>,
+    /// The context of the last frame, to ask it for another.
+    pub(super) ctx: Option<egui::Context>,
     /// The model's columns in natural order.
     pub(super) natural_columns: Vec<ColumnUid>,
     pub(super) columns: HashMap<ColumnUid, ColumnInfo>,
@@ -69,6 +73,8 @@ impl Default for State {
             header_height: 20.0,
             table_rect: None,
             columns_ordered: Vec::new(),
+            columns_shown: Vec::new(),
+            ctx: None,
             natural_columns: Vec::new(),
             columns: Default::default(),
             row_natural: None,
