@@ -228,7 +228,7 @@ impl Default for SortIndicatorOptions {
 impl Default for TableViewOptions {
     fn default() -> Self {
         TableViewOptions {
-            id_salt: Id::new("egui_tabular"),
+            id_salt: Id::unique("egui_tabular"),
             max_height: None,
             tool_column: true,
             read_only: false,
@@ -1258,7 +1258,7 @@ impl TableView {
                 Tooltip::always_open(
                     ctx.clone(),
                     ui_layer_id,
-                    "_egui_tabular_column_move".into(),
+                    Id::unique("_egui_tabular_column_move"),
                     PopupAnchor::Pointer,
                 )
                 .gap(12.0)
@@ -1505,7 +1505,14 @@ impl TableView {
                     match &mut s.edit {
                         Some(edit) => {
                             shown = false;
-                            let r = cell_ui.show_editor(model, coord, &mut edit.value, &mut cell);
+                            // Whatever the `CellUi` adds: a screen reader names it by its column.
+                            let name = match s.columns.get(&col_uid) {
+                                Some(column) if !column.name.is_empty() => column.name.as_str(),
+                                _ => "No name",
+                            };
+                            let r = cell.name_inputs(name, |cell| {
+                                cell_ui.show_editor(model, coord, &mut edit.value, cell)
+                            });
                             if edit.first_frame {
                                 r.response.request_focus();
                                 edit.first_frame = false;
@@ -1899,7 +1906,7 @@ impl TableView {
             .interact(rect, id.with(("sort", col)), Sense::click())
             .on_hover_cursor(CursorIcon::PointingHand);
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::WidgetType::Button, true, format!("Sort by {name}"))
+            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Sort by {name}"))
         });
         let visuals = ui.visuals();
         let color = if stale {

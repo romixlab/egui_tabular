@@ -553,7 +553,7 @@ fn parse_relative_days(text: &str) -> Option<i64> {
 fn edit_date(value: &mut Variant, ui: &mut Ui, formats: &CellFormats) -> Response {
     // (text, formatted value when the text was last in sync)
     type Buffer = (String, String);
-    let id = ui.id().with("_egui_tabular_date_edit");
+    let id = ui.scope_id().with("_egui_tabular_date_edit");
     let current = formats.display(value);
     let (mut text, synced) = ui
         .data(|d| d.get_temp::<Buffer>(id))

@@ -106,4 +106,5 @@ The idea behind the TableModel trait in this crate is to allow more advanced dat
 Version | egui
 --- | ---
 0.1 | 0.33
-0.2 | 0.36
+0.2 to 0.6 | 0.36
+0.7 | 0.38

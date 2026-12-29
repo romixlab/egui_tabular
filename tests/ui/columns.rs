@@ -85,7 +85,7 @@ fn column_chooser_shows_hidden_columns_again() {
     });
     assert_eq!(t.header_order(), ["A", "C"]);
     t.right_click_tool_header();
-    t.click("Columns ⏵");
+    t.click("Columns");
     // Lists every column in the user's order, hidden ones unchecked.
     t.click_checkbox("B");
     assert_eq!(t.header_order(), ["A", "B", "C"]);
@@ -124,6 +124,7 @@ fn pinned_column_stays_put_while_the_rest_scrolls_sideways() {
     t.h.hover_at(t.center("B1"));
     t.h.event(egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
+        source: egui::MouseWheelSource::Wheel,
         delta: egui::vec2(-300.0, 0.0),
         modifiers: egui::Modifiers::NONE,
         phase: egui::TouchPhase::Move,

@@ -1,5 +1,6 @@
 use crate::fixture::Table;
-use egui::Key;
+use egui::{Key, accesskit::Role};
+use egui_kittest::kittest::Queryable;
 
 #[test]
 fn click_selected_cell_opens_editor_with_value() {
@@ -40,6 +41,15 @@ fn clicking_another_cell_commits() {
     assert!(t.editor().is_none());
     assert_eq!(t.value(0, 0).as_deref(), Some("new"));
     assert_eq!(t.copy().as_deref(), Some("B2"));
+}
+
+/// The editor of a cell has the name of its column in the accessibility tree.
+#[test]
+fn editor_is_named_after_its_column() {
+    let mut t = Table::grid(3, 3);
+    t.click("B2");
+    t.press(Key::E);
+    t.h.get_by_role_and_label(Role::TextInput, "B");
 }
 
 #[test]

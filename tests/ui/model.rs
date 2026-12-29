@@ -147,7 +147,7 @@ fn every_view_sees_model_changes() {
     table.insert_row([(ColumnUid(0), Variant::Str("first".into()))]);
     let view = |salt: &str| {
         TableView::new(TableViewOptions {
-            id_salt: egui::Id::new(salt),
+            id_salt: egui::Id::unique(salt),
             max_height: Some(150.0),
             ..Default::default()
         })

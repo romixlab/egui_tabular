@@ -17,8 +17,8 @@ license = "MIT OR Apache-2.0"
 authors = ["Roman Isaikin <romix.lab@gmail.com>"]
 
 [workspace.dependencies]
-eframe = { version = "0.36", features = ["serde", "persistence"] }
-egui = { version = "0.36" }
+eframe = { version = "0.38.1", features = ["serde", "persistence"] }
+egui = { version = "0.38.1" }
 egui_tabular = { path = ".", version = "0.6" }
 # Not on crates.io yet: by git at its tag. Its own git dependency on si_dynamic needs no [patch] here or in a consumer.
 rvariant = { git = "https://github.com/romixlab/rvariant", tag = "v0.6.1", version = "0.6.1", default-features = false, features = ["serde"] }
@@ -58,7 +58,9 @@ tap = "1.0"
 rfd = { version = "0.17", optional = true }
 
 [dev-dependencies]
-egui_kittest = { version = "0.36", features = ["snapshot", "wgpu"] }
+# The text of the tests: egui brings no font by default
+egui = { workspace = true, features = ["default_fonts"] }
+egui_kittest = { version = "0.38.1", features = ["snapshot", "wgpu"] }
 serde_json = "1"
 
 [profile.dev]
