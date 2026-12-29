@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Breaking:** egui 0.38.1; rows are 1 px taller, as egui's item spacing grew.
+- **Breaking:** egui's default fonts no longer come with this crate; an app turns on `egui/default_fonts` or brings its own.
 - **Breaking:** "Export CSV" needs `TableViewOptions::export_csv` and reports `TableEvent::ExportCsvRequested`; the app asks for the path (EXPORT-4).
 
 ### Fixed

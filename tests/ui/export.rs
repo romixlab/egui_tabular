@@ -33,7 +33,7 @@ fn written(t: &mut Table) -> String {
 fn export_button_is_offered_only_when_the_app_asks_for_it() {
     let mut t = Table::grid(2, 1);
     t.right_click_tool_header();
-    assert!(t.has("Columns ⏵"), "the menu is open");
+    assert!(t.has("Columns"), "the menu is open");
     assert!(!t.has("Export CSV"));
 }
 

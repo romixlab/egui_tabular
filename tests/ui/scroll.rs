@@ -7,6 +7,7 @@ fn wheel(t: &mut Table, over: &str, dy: f32) {
     t.h.hover_at(t.center(over));
     t.h.event(egui::Event::MouseWheel {
         unit: egui::MouseWheelUnit::Point,
+        source: egui::MouseWheelSource::Wheel,
         delta: egui::vec2(0.0, -dy),
         modifiers: egui::Modifiers::NONE,
         phase: egui::TouchPhase::Move,
