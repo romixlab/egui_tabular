@@ -1505,7 +1505,14 @@ impl TableView {
                     match &mut s.edit {
                         Some(edit) => {
                             shown = false;
-                            let r = cell_ui.show_editor(model, coord, &mut edit.value, &mut cell);
+                            // Whatever the `CellUi` adds: a screen reader names it by its column.
+                            let name = match s.columns.get(&col_uid) {
+                                Some(column) if !column.name.is_empty() => column.name.as_str(),
+                                _ => "No name",
+                            };
+                            let r = cell.name_inputs(name, |cell| {
+                                cell_ui.show_editor(model, coord, &mut edit.value, cell)
+                            });
                             if edit.first_frame {
                                 r.response.request_focus();
                                 edit.first_frame = false;

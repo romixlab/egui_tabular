@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The editor of a cell is named after its column in the accessibility tree.
 - `ExportError`, `write_csv`, `TableView::{write_csv, save_csv}`; `save_csv` writes beside the file and renames over it.
 
 ### Changed

@@ -332,7 +332,7 @@ Use case U3 ([Goals](#goals-use-cases-and-targets)). Design in
 
 | Feature | Status | Notes |
 |---------|--------|-------|
-| AccessKit grid semantics (grid/row/cell roles, row and column index, selected state, cell value as label) | 📋 planned | Cells have role `Unknown` and no label today. Also makes empty cells reachable in UI tests without `click_at`. |
+| AccessKit grid semantics (grid/row/cell roles, row and column index, selected state, cell value as label) | 📋 planned | Cells have role `Unknown` and no label today; only an open editor has a name, that of its column (`editing::editor_is_named_after_its_column`). Also makes empty cells reachable in UI tests without `click_at`. |
 | Keyboard-only operation (no mouse needed) | 🚧 partial | Needs focus-based input (SEL-4) and keyboard access to menus (Shift+F10 / Menu key). |
 | Translatable UI strings | 💡 idea | "Append row (N)", paste dialog, menus are hard-coded English. A `TableStrings` struct in `TableViewOptions`. |
 | Right-to-left layout | 💡 idea | Not planned unless asked for. |
